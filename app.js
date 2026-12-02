@@ -1280,12 +1280,12 @@ function filterCargo(key){
   loadOrders(true,false);
 }
 window.filterCargo=filterCargo;
-async function cargoRequest(url,body={}){
+async function cargoRequest(url,body={},timeoutMs=210000){
   if(!url) throw new Error("Canlı kargo bağlantısı ayarlanmamış.");
   const {data:sessionData}=await db.auth.getSession();
   if(!sessionData.session?.access_token)throw new Error("Oturum gerekli. Panele yeniden giriş yapın.");
   body={...body,accessToken:sessionData.session.access_token,publicKey:SUPABASE_KEY};
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),210000);
+  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),timeoutMs);
   try{
     const response=await fetch(url,{method:"POST",body:new URLSearchParams(body),signal:controller.signal});
     let result;try{result=JSON.parse(await response.text());}catch{throw new Error("n8n geçerli JSON yanıtı döndürmedi.");}
@@ -1340,7 +1340,7 @@ async function refreshCargoMovements(){
   try{
     status.textContent="Kargo durumları toplu sorgulanıyor…";
     const url=CONFIG.webhooks.hareket_toplu||new URL("gazi_hareket_toplu",CONFIG.webhooks.hareket).href;
-    const result=await cargoRequest(url,{operation:"hareket_toplu"});
+    const result=await cargoRequest(url,{operation:"hareket_toplu"},300000);
     if(!await showLatestCargoSummary(true))status.textContent=formatCargoSummary(result);
     await loadOrders(true);
     if(selectedOrder&&document.getElementById("orderModal").style.display==="flex")await openOrder(selectedOrder.siparis_no);
