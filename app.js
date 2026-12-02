@@ -49,13 +49,13 @@ const orderTakerNames = new Map();
 const isGaziAdmin = sessionUser.app_metadata?.role !== "seller";
 const priceListMenu = document.getElementById("priceListMenu");
 if (priceListMenu) {
-  import("./price-list.mjs?v=20261202-fiyat-cari").then(({mountPriceList}) => {
+  import("./price-list.mjs?v=20261202-price-list-retry-theme").then(({mountPriceList}) => {
     mountPriceList(db, sessionUser, priceListMenu, document.getElementById("priceListDialog"));
   }).catch(error => console.error("Fiyat listesi yüklenemedi:", error));
 }
 const sellerAccountsMenu = document.getElementById("sellerAccountsMenu");
 if (sellerAccountsMenu) {
-  import("./seller-accounts.mjs?v=20261202-fiyat-cari").then(({mountSellerAccounts}) => {
+  import("./seller-accounts.mjs?v=20261202-price-list-retry-theme").then(({mountSellerAccounts}) => {
     mountSellerAccounts(db, sessionUser, sellerAccountsMenu, document.getElementById("sellerAccountsDialog"));
   }).catch(error => console.error("Cari hesap yüklenemedi:", error));
 }
