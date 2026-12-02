@@ -15,7 +15,6 @@ const ASSETS = [
   "/theme.css",
   "/operations-layout.css",
   "/app.js",
-  "/seller-accounts.mjs",
   "/price-list.mjs",
   "/bulk-labels.js",
   "/cargo-pdf-text.js",
