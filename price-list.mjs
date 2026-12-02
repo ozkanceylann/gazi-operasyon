@@ -83,9 +83,10 @@ export function mountPriceList(db, user, menu, dialog) {
   async function load() {
     const current = ++view;
     body.textContent = 'Yükleniyor…';
-    const {data,error} = await withTimeout(db.from('gazi_price_list')
-      .select('id,product,price_min,price_max,note,published').order('id'));
-    if (!dialog.open || current !== view) return;
+    try {
+      const {data,error} = await withTimeout(db.from('gazi_price_list')
+        .select('id,product,price_min,price_max,note,published').order('id'));
+      if (!dialog.open || current !== view) return;
     if (error) {
       const retry = document.createElement('button');
       retry.type = 'button';
@@ -116,7 +117,15 @@ export function mountPriceList(db, user, menu, dialog) {
       form.querySelector('legend').textContent = row.product;
       return form;
     }));
-    body.replaceChildren(heading, rows);
+      body.replaceChildren(heading, rows);
+    } catch (error) {
+      if (!dialog.open || current !== view) return;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Tekrar dene';
+      retry.onclick = load;
+      body.replaceChildren(element('p', 'Fiyat listesi yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin.'), retry);
+    }
   }
 
   trigger.onclick = () => {
