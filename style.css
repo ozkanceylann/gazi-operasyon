@@ -2042,18 +2042,3 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
   .orders-page .orders-table #ordersBody tr.order-shipping-extra-row td { grid-column:1/-1; padding:0!important; }
   .orders-page #ordersBody .order-shipping-extra-strip { align-items:stretch; }
 }
-
-.menu-subitems li > button { width:100%; padding:9px 10px; border:0; border-radius:7px; color:#d2e3d9; background:transparent; text-align:left; font:inherit; font-size:12px; cursor:pointer; }
-.menu-subitems li > button:hover { background:#ffffff0c; }
-.menu-subitems li[hidden] { display:none!important; }
-.price-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; }
-.price-list-toolbar button { padding:9px 14px; border:1px solid #c7a56a; border-radius:10px; color:#183a28; background:#f3e6c9; font-weight:700; }
-.price-list-rows { display:grid; gap:12px; }
-.price-list-row { margin:0; border:1px solid #dce5df; border-radius:12px; background:white; padding:14px; }
-.price-list-row legend { padding:0 6px; font-weight:700; color:#183a28; }
-.price-list-row button[type="submit"], #sellerAccountsDialog button, #sellerAccountsDialog form button { min-height:40px; padding:8px 14px; border-radius:10px; background:#183a28; color:white; font-weight:650; }
-[data-statement] > p { margin:8px 0 14px; padding:12px 14px; border-radius:12px; background:#f3f6f2; }
-[data-statement] > button { margin:6px 0; }
-[data-statement] ul { padding-left:20px; }
-[data-statement] li { padding:8px 0; border-bottom:1px solid #e5ebe6; }
-[data-statement] fieldset { border:1px solid #dce5df; border-radius:12px; padding:14px; background:white; }

@@ -69,7 +69,13 @@ export function mountPriceList(db, user, menu, dialog) {
           status.textContent = 'Kayıt değişmiş veya erişilemiyor. Listeyi yeniden açın.';
           return;
         }
-        await load();
+        if (row) {
+          row = saved;
+          legend.textContent = saved.product;
+          status.textContent = 'Kaydedildi.';
+        } else {
+          await load();
+        }
       } catch {
         if (current === view) status.textContent = 'Fiyat kaydedilemedi. Tekrar deneyin.';
       } finally {
@@ -94,28 +100,7 @@ export function mountPriceList(db, user, menu, dialog) {
       body.append(retry);
       return;
     }
-    const heading = document.createElement('div');
-    heading.className = 'price-list-toolbar';
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.textContent = 'Yeni ekle';
-    add.onclick = () => {
-      body.querySelector('[data-price-editor="new"]')?.remove();
-      const form = editor();
-      form.dataset.priceEditor = 'new';
-      body.querySelector('.price-list-rows').prepend(form);
-      form.querySelector('[name="product"]').focus();
-    };
-    heading.append(element('h3', 'Fiyat listesi'), add);
-    const rows = element('div', '');
-    rows.className = 'price-list-rows';
-    rows.append(...data.map(row => {
-      const form = editor(row);
-      form.classList.add('price-list-row');
-      form.querySelector('legend').textContent = row.product;
-      return form;
-    }));
-    body.replaceChildren(heading, rows);
+    body.replaceChildren(editor(), ...data.map(editor));
   }
 
   trigger.onclick = () => {
