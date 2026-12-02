@@ -81,41 +81,67 @@ export function mountPriceList(db, user, menu, dialog) {
 
   async function load() {
     const current = ++view;
-    body.textContent = 'Yükleniyor…';
-    const {data,error} = await db.from('gazi_price_list')
-      .select('id,product,price_min,price_max,note,published').order('id');
-    if (!dialog.open || current !== view) return;
-    if (error) {
+    body.setAttribute('aria-busy', 'true');
+    const loading = element('p', 'Fiyat listesi yükleniyor…');
+    loading.className = 'price-list-state';
+    loading.setAttribute('role', 'status');
+    body.replaceChildren(loading);
+
+    let timeoutId;
+    try {
+      const request = db.from('gazi_price_list')
+        .select('id,product,price_min,price_max,note,published').order('id');
+      const timeout = new Promise((_, reject) => {
+        timeoutId = setTimeout(() => reject(new Error('Fiyat listesi isteği zaman aşımına uğradı.')), 15000);
+      });
+      const {data,error} = await Promise.race([request, timeout]);
+      if (!dialog.open || current !== view) return;
+      if (error) throw error;
+
+      const heading = document.createElement('div');
+      heading.className = 'price-list-toolbar';
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.textContent = 'Yeni ekle';
+      add.onclick = () => {
+        body.querySelector('[data-price-editor="new"]')?.remove();
+        const form = editor();
+        form.dataset.priceEditor = 'new';
+        body.querySelector('.price-list-rows').prepend(form);
+        form.querySelector('[name="product"]').focus();
+      };
+      heading.append(element('h3', 'Fiyat listesi'), add);
+      const rows = element('div', '');
+      rows.className = 'price-list-rows';
+      rows.append(...(data || []).map(row => {
+        const form = editor(row);
+        form.classList.add('price-list-row');
+        form.querySelector('legend').textContent = row.product;
+        return form;
+      }));
+      if (!rows.childElementCount) {
+        const empty = element('p', 'Henüz fiyat kaydı yok. “Yeni ekle” ile ilk ürünü oluşturabilirsiniz.');
+        empty.className = 'price-list-state';
+        rows.append(empty);
+      }
+      body.replaceChildren(heading, rows);
+    } catch (error) {
+      if (!dialog.open || current !== view) return;
+      const state = element('div', '');
+      state.className = 'price-list-state price-list-state--error';
+      const message = element('p', error?.message?.includes('zaman aşımına') ?
+        'Fiyat listesi yanıt vermedi. Bağlantınızı kontrol edip yeniden deneyin.' :
+        'Fiyat listesi yüklenemedi. Bağlantınızı kontrol edip yeniden deneyin.');
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = 'Tekrar dene';
       retry.onclick = load;
-      body.textContent = 'Fiyat listesi yüklenemedi. ';
-      body.append(retry);
-      return;
+      state.append(message, retry);
+      body.replaceChildren(state);
+    } finally {
+      clearTimeout(timeoutId);
+      if (current === view) body.setAttribute('aria-busy', 'false');
     }
-    const heading = document.createElement('div');
-    heading.className = 'price-list-toolbar';
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.textContent = 'Yeni ekle';
-    add.onclick = () => {
-      body.querySelector('[data-price-editor="new"]')?.remove();
-      const form = editor();
-      form.dataset.priceEditor = 'new';
-      body.querySelector('.price-list-rows').prepend(form);
-      form.querySelector('[name="product"]').focus();
-    };
-    heading.append(element('h3', 'Fiyat listesi'), add);
-    const rows = element('div', '');
-    rows.className = 'price-list-rows';
-    rows.append(...data.map(row => {
-      const form = editor(row);
-      form.classList.add('price-list-row');
-      form.querySelector('legend').textContent = row.product;
-      return form;
-    }));
-    body.replaceChildren(heading, rows);
   }
 
   trigger.onclick = () => {
