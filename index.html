@@ -135,7 +135,6 @@
             <li id="shipmentQueryMenu" hidden onclick="window.location='gonderi-sorgulama.html'">Gönderi Sorgulama</li>
             <li id="takerSettingsMenu" hidden onclick="openOrderTakerSettings()">Telefon / Kişi Tanımları</li>
             <li id="priceListMenu" hidden><button type="button">Fiyat listemiz</button></li>
-            <li id="sellerAccountsMenu" hidden><button type="button">Cari hesap</button></li>
           </ul>
         </details>
       </li>
@@ -285,11 +284,6 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script src="assets/pdf-lib.min.js"></script>
   <script src="assets/fontkit.min.js"></script>
   <script src="cargo-pdf-text.js?v=20261126-full-width-note"></script>
-  <dialog class="operation-dialog" id="sellerAccountsDialog" aria-labelledby="sellerAccountsTitle">
-    <form method="dialog"><button type="submit">Kapat</button></form>
-    <h2 id="sellerAccountsTitle">Cari hesap</h2>
-    <div data-statement></div>
-  </dialog>
   <dialog class="operation-dialog" id="priceListDialog" aria-labelledby="priceListTitle">
     <form method="dialog"><button type="submit">Kapat</button></form>
     <h2 id="priceListTitle">Fiyat listemiz</h2>
