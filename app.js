@@ -47,6 +47,19 @@ const PAGE_SIZE = 10;
 let selectedOrder = null;
 const orderTakerNames = new Map();
 const isGaziAdmin = sessionUser.app_metadata?.role !== "seller";
+const priceListMenu = document.getElementById("priceListMenu");
+if (priceListMenu) {
+  import("./price-list.mjs?v=20261202-fiyat-cari").then(({mountPriceList}) => {
+    mountPriceList(db, sessionUser, priceListMenu, document.getElementById("priceListDialog"));
+  }).catch(error => console.error("Fiyat listesi yüklenemedi:", error));
+}
+const sellerAccountsMenu = document.getElementById("sellerAccountsMenu");
+if (sellerAccountsMenu) {
+  import("./seller-accounts.mjs?v=20261202-fiyat-cari").then(({mountSellerAccounts}) => {
+    mountSellerAccounts(db, sessionUser, sellerAccountsMenu, document.getElementById("sellerAccountsDialog"));
+  }).catch(error => console.error("Cari hesap yüklenemedi:", error));
+}
+
 OrderSplit.bind({db,table:TABLE,isAdmin:isGaziAdmin,toast,onDone:async()=>{closeModal();setTab("bekleyen","",true);}});
 
 const busy = { kargola: new Set(), barkod: new Set(), iade: new Set(), sube: new Set() };

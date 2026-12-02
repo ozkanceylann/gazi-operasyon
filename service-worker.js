@@ -1,7 +1,7 @@
 // ================================
 // 🔥 VERSION = DEPLOY TARİHİ
 // ================================
-const VERSION = "20261105-isnet-vat-182";
+const VERSION = "20261202-fiyat-cari";
 const CACHE_NAME = `siparis-app-${VERSION}`;
 
 // Cache edilecek dosyalar
@@ -15,6 +15,8 @@ const ASSETS = [
   "/theme.css",
   "/operations-layout.css",
   "/app.js",
+  "/seller-accounts.mjs",
+  "/price-list.mjs",
   "/bulk-labels.js",
   "/cargo-pdf-text.js",
   "/assets/pdf-lib.min.js",
