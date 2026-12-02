@@ -15,7 +15,7 @@
   <script src="config.js?v=20261014-cargo-separate-34"></script>
 
   <!-- CSS -->
-  <link rel="stylesheet" href="style.css?v=20261126-shipping-control-fullwidth" />
+  <link rel="stylesheet" href="style.css?v=20261202-operations-menu" />
 
   <style>
     .btn-mini{
@@ -260,33 +260,18 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script src="assets/pdf-lib.min.js"></script>
   <script src="assets/fontkit.min.js"></script>
   <script src="cargo-pdf-text.js?v=20261126-full-width-note"></script>
-  <dialog id="sellerAccountsDialog" aria-labelledby="sellerAccountsTitle">
+  <dialog class="operation-dialog" id="sellerAccountsDialog" aria-labelledby="sellerAccountsTitle">
     <form method="dialog"><button type="submit">Kapat</button></form>
     <h2 id="sellerAccountsTitle">Cari hesap</h2>
     <div data-statement></div>
   </dialog>
-  <dialog id="priceListDialog" aria-labelledby="priceListTitle">
+  <dialog class="operation-dialog" id="priceListDialog" aria-labelledby="priceListTitle">
     <form method="dialog"><button type="submit">Kapat</button></form>
     <h2 id="priceListTitle">Fiyat listemiz</h2>
     <p>Fiyatlar kova başınadır. Üst fiyat 1 kova, alt fiyat 10 kova için geçerlidir. Ara adetlerde kova başına fiyat, sipariş adedi arttıkça bu aralık içinde düşer.</p>
     <div data-prices></div>
   </dialog>
-  <style>
-    #priceListDialog { width:min(38rem, 90vw); max-height:88dvh; box-sizing:border-box; overflow:auto; border:1px solid #b5c5ba; border-radius:14px; padding:16px; color:#142219; background:#fff; }
-    #priceListDialog::backdrop { background:#14221999; }
-    #priceListDialog > form { float:right; }
-    #priceListDialog fieldset { display:grid; gap:8px; min-width:0; margin:0 0 12px; }
-    #priceListDialog label { display:grid; gap:4px; }
-    #priceListDialog .price-published { display:flex; align-items:center; }
-    #sellerAccountsDialog { width:min(36rem, 90vw); max-height:88dvh; box-sizing:border-box; overflow:auto; border:1px solid #b5c5ba; border-radius:14px; padding:16px; color:#142219; background:#fff; }
-    #sellerAccountsDialog::backdrop { background:#14221999; }
-    #sellerAccountsDialog > form { float:right; }
-    #sellerAccountsDialog [data-statement] > button { display:block; margin:8px 0; }
-    #sellerAccountsDialog fieldset { display:grid; gap:8px; min-width:0; }
-    #sellerAccountsDialog label { display:grid; gap:4px; }
-    #sellerAccountsDialog [hidden] { display:none; }
-    #sellerAccountsDialog li { margin:8px 0; overflow-wrap:anywhere; }
-  </style>
+
   <script type="module">
     try {
       await window.waitConfig();

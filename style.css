@@ -2057,3 +2057,24 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
 [data-statement] ul { padding-left:20px; }
 [data-statement] li { padding:8px 0; border-bottom:1px solid #e5ebe6; }
 [data-statement] fieldset { border:1px solid #dce5df; border-radius:12px; padding:14px; background:white; }
+
+.menu-subitems li > button { width:100%; padding:0; border:0; color:inherit; background:transparent; text-align:left; font:inherit; cursor:pointer; }
+.menu-subitems li[hidden] { display:none!important; }
+.operation-dialog { width:min(42rem,calc(100vw - 32px)); max-height:88dvh; box-sizing:border-box; overflow:auto; border:1px solid var(--line,#dce5df); border-radius:18px; padding:20px; color:var(--text,#172a24); background:var(--paper,#fff); box-shadow:0 18px 60px #0004; font-family:inherit; }
+.operation-dialog::backdrop { background:#102c2360; backdrop-filter:blur(3px); }
+.operation-dialog > form:first-child { display:flex; justify-content:flex-end; margin-bottom:8px; }
+.operation-dialog button, .operation-dialog input { font:inherit; }
+.operation-dialog input:not([type=checkbox]) { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line,#dce5df); border-radius:9px; background:#fff; color:var(--text,#172a24); }
+.operation-dialog fieldset { display:grid; gap:9px; min-width:0; border:1px solid var(--line,#dce5df); border-radius:12px; padding:14px; background:#fff; }
+.operation-dialog label { display:grid; gap:5px; font-size:13px; font-family:inherit; }
+.operation-dialog .price-published { display:flex; align-items:center; }
+.operation-dialog [data-statement] > p { margin:8px 0 14px; padding:12px 14px; border-radius:12px; background:var(--mint,#eef2ef); }
+.operation-dialog [data-statement] > button { margin:6px 0; }
+.operation-dialog [data-statement] ul { padding-left:20px; }
+.operation-dialog [data-statement] li { padding:8px 0; border-bottom:1px solid var(--line,#e5ebe6); }
+.price-list-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 14px; }
+.price-list-toolbar button { padding:9px 14px; border:1px solid var(--line,#dce5df); border-radius:10px; color:var(--text,#172a24); background:var(--mint,#eef2ef); font-weight:700; font-family:inherit; }
+.price-list-rows { display:grid; gap:12px; }
+.price-list-row { margin:0; border:1px solid var(--line,#dce5df); border-radius:12px; background:#fff; padding:14px; }
+.price-list-row legend { padding:0 6px; font-weight:700; }
+.price-list-row button[type="submit"], .operation-dialog button { min-height:40px; padding:8px 14px; border:1px solid var(--line,#dce5df); border-radius:9px; background:var(--brand,#183a28); color:white; font-weight:650; font-family:inherit; }

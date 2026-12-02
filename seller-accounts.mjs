@@ -25,6 +25,7 @@ export function mountSellerAccounts(db, user, menu, dialog) {
   const body = dialog.querySelector('[data-statement]');
   const trigger = menu.querySelector('button');
   let view = 0;
+  const withTimeout = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))]);
   dialog.addEventListener('close', () => {
     view++;
     body.replaceChildren();
@@ -37,7 +38,7 @@ export function mountSellerAccounts(db, user, menu, dialog) {
   });
 
   const statement = (account, cursor = null) =>
-    db.rpc('gazi_cari_statement', {p_account:account, p_before:cursor, p_extended:true});
+    withTimeout(db.rpc('gazi_cari_statement', {p_account:account, p_before:cursor, p_extended:true}));
   const errorText = error => ['42501','22023'].includes(error?.code)
     ? error.message : 'İşlem tamamlanamadı. Tekrar deneyin.';
 

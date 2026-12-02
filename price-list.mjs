@@ -5,6 +5,7 @@ export function mountPriceList(db, user, menu, dialog) {
   const body = dialog.querySelector('[data-prices]');
   const trigger = menu.querySelector('button');
   let view = 0;
+  const withTimeout = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))]);
   dialog.addEventListener('close', () => {
     view++;
     body.replaceChildren();
@@ -82,15 +83,15 @@ export function mountPriceList(db, user, menu, dialog) {
   async function load() {
     const current = ++view;
     body.textContent = 'Yükleniyor…';
-    const {data,error} = await db.from('gazi_price_list')
-      .select('id,product,price_min,price_max,note,published').order('id');
+    const {data,error} = await withTimeout(db.from('gazi_price_list')
+      .select('id,product,price_min,price_max,note,published').order('id'));
     if (!dialog.open || current !== view) return;
     if (error) {
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.textContent = 'Tekrar dene';
       retry.onclick = load;
-      body.textContent = 'Fiyat listesi yüklenemedi. ';
+      body.textContent = 'Fiyat listesi yüklenemedi. Bağlantıyı kontrol edip tekrar deneyin. ';
       body.append(retry);
       return;
     }
