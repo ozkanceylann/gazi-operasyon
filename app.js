@@ -49,7 +49,7 @@ const orderTakerNames = new Map();
 const isGaziAdmin = sessionUser.app_metadata?.role !== "seller";
 const priceListMenu = document.getElementById("priceListMenu");
 if (priceListMenu) {
-  import("./price-list.mjs?v=20261202-fiyat-cari").then(({mountPriceList}) => {
+  import("./price-list.mjs?v=20261202-price-render").then(({mountPriceList}) => {
     mountPriceList(db, sessionUser, priceListMenu, document.getElementById("priceListDialog"));
   }).catch(error => console.error("Fiyat listesi yüklenemedi:", error));
 }

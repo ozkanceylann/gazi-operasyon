@@ -1,3 +1,9 @@
+function element(tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  return node;
+}
+
 export function mountPriceList(db, user, menu, dialog) {
   const admin = user.id === '9775e1fa-43ea-42d7-8d86-848df4e42fff' &&
     user.app_metadata?.firma === 'gazi' && user.app_metadata?.role !== 'seller';
