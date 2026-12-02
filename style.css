@@ -2078,3 +2078,11 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
 .price-list-row { margin:0; border:1px solid var(--line,#dce5df); border-radius:12px; background:#fff; padding:14px; }
 .price-list-row legend { padding:0 6px; font-weight:700; }
 .price-list-row button[type="submit"], .operation-dialog button { min-height:40px; padding:8px 14px; border:1px solid var(--line,#dce5df); border-radius:9px; background:var(--brand,#183a28); color:white; font-weight:650; font-family:inherit; }
+
+.operation-dialog { color:#26372e; background:#f5f6f1; font-family:inherit; }
+.operation-dialog h2, .operation-dialog h3, .operation-dialog p, .operation-dialog label,
+.operation-dialog legend, .operation-dialog [role="status"] { color:#26372e; }
+.operation-dialog > form:first-child button { width:auto; min-height:38px; padding:7px 12px; color:#26372e; background:#eef2ef; font-size:14px; }
+.operation-dialog .price-list-toolbar button { width:auto; min-height:38px; padding:7px 13px; background:#e3ede7; color:#123e33; }
+.operation-dialog .price-list-row button[type="submit"] { width:auto; background:#123e33; color:#fff; }
+.operation-dialog [role="alert"] { color:#a53b36; }
