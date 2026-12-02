@@ -79,6 +79,27 @@
     @media(prefers-reduced-motion:reduce) { #bulkLabelTools .bulk-label-print { transition:none; } }
   </style>
   <link rel="stylesheet" href="operations-layout.css?v=20261105-heading-fit">
+<style>
+#priceListDialog { width:min(52rem,calc(100vw - 12px)); box-sizing:border-box; color-scheme:light; }
+#priceListDialog .price-list-toolbar { justify-content:flex-end; }
+#priceListDialog .price-list-rows { display:block; }
+#priceListDialog .price-columns, #priceListDialog .price-list-row fieldset {
+ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,.5fr) minmax(0,.5fr) auto; gap:8px; align-items:start; padding:8px; margin:0; border:0; border-radius:0;
+}
+#priceListDialog .price-columns { font-size:13px; font-weight:700; color:#233c31; background:#e3ede7; }
+#priceListDialog .price-columns span:last-child { width:70px; }
+#priceListDialog .price-list-row { padding:0; margin:0; border:0; border-bottom:1px solid #cfdbd4; border-radius:0; }
+#priceListDialog .price-list-row fieldset { background:white; }
+#priceListDialog .row-product { min-width:0; }
+#priceListDialog summary { padding:8px 0; cursor:pointer; font-weight:650; overflow-wrap:anywhere; color:#20392e; }
+#priceListDialog .row-product label { margin:.5em 0; }
+#priceListDialog input:not([type=checkbox]) { min-width:0; width:100%; box-sizing:border-box; padding:6px; min-height:36px; color:#20392e!important; -webkit-text-fill-color:#20392e; background:white!important; border:1px solid #a7b9ad; }
+#priceListDialog input[type=checkbox] { width:auto; }
+#priceListDialog .price-list-row button { min-height:36px; width:70px; padding:6px; margin:0; color:white; background:#164433; }
+#priceListDialog [role=status] { grid-column:1/-1; margin:0; }
+#priceListDialog [role=status]:empty { display:none; }
+@media(max-width:480px){#priceListDialog {padding:10px;} #priceListDialog .price-columns,#priceListDialog .price-list-row fieldset {gap:4px;padding:6px 2px;} #priceListDialog .price-list-row button,#priceListDialog .price-columns span:last-child {width:55px;font-size:12px;} }
+</style>
 </head>
 
 <body class="orders-page">
@@ -275,7 +296,7 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script type="module">
     try {
       await window.waitConfig();
-      await import("./app.js?v=20261202-price-render");
+      await import("./app.js?v=20261202-price-rows");
       document.getElementById("brandLogo").src = CONFIG.logo;
       const brandTitle = document.getElementById("brandTitle");
       const brandName = document.createElement("span");

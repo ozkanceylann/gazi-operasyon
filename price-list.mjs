@@ -25,17 +25,21 @@ export function mountPriceList(db, user, menu, dialog) {
 
   function editor(row = null) {
     const form = document.createElement('form');
+    form.className = 'price-list-row';
     form.innerHTML = `<fieldset>
-      <legend></legend>
-      <label>Ürün adı <input name="product" maxlength="120" required></label>
-      <label>Fiyat / alt sınır (TL) <input name="price_min" inputmode="decimal" maxlength="13"></label>
-      <label>Üst sınır (TL, isteğe bağlı) <input name="price_max" inputmode="decimal" maxlength="13"></label>
-      <label>Not <input name="note" maxlength="160"></label>
-      <label class="price-published"><input name="published" type="checkbox"> Mobil listede göster</label>
-      <p role="status"></p><button type="submit">Kaydet</button>
+      <details class="row-product"><summary></summary>
+        <label>Ürün adı<input name="product" maxlength="120" required></label>
+        <label>Not<input name="note" maxlength="160"></label>
+        <label class="price-published"><input name="published" type="checkbox"> Mobil listede göster</label>
+      </details>
+      <input aria-label="Minimum fiyat (TL)" name="price_min" inputmode="decimal" maxlength="13">
+      <input aria-label="Maksimum fiyat (TL)" name="price_max" inputmode="decimal" maxlength="13">
+      <button type="submit">Kaydet</button>
+      <p role="status"></p>
     </fieldset>`;
-    const legend = form.querySelector('legend');
-    legend.textContent = row?.product || 'Yeni fiyat ekle';
+    const details = form.querySelector('details');
+    details.open = !row;
+    details.querySelector('summary').textContent = row?.product || 'Yeni ürün';
     for (const key of ['product','price_min','price_max','note']) {
       form.elements.namedItem(key).value = row?.[key] ?? '';
     }
@@ -76,7 +80,11 @@ export function mountPriceList(db, user, menu, dialog) {
           status.textContent = 'Kayıt değişmiş veya erişilemiyor. Listeyi yeniden açın.';
           return;
         }
-        await load();
+        row = saved;
+        delete form.dataset.priceEditor;
+        details.querySelector('summary').textContent = saved.product;
+        details.open = false;
+        status.textContent = 'Kaydedildi.';
       } catch {
         if (current === view) status.textContent = 'Fiyat kaydedilemedi. Tekrar deneyin.';
       } finally {
@@ -108,22 +116,21 @@ export function mountPriceList(db, user, menu, dialog) {
     add.type = 'button';
     add.textContent = 'Yeni ekle';
     add.onclick = () => {
-      body.querySelector('[data-price-editor="new"]')?.remove();
+      const existing = body.querySelector('[data-price-editor="new"]');
+      if (existing) { existing.querySelector('details').open = true; existing.elements.product.focus(); return; }
       const form = editor();
       form.dataset.priceEditor = 'new';
       body.querySelector('.price-list-rows').prepend(form);
       form.querySelector('[name="product"]').focus();
     };
-    heading.append(element('h3', 'Fiyat listesi'), add);
+    heading.append(add);
     const rows = element('div', '');
     rows.className = 'price-list-rows';
-    rows.append(...data.map(row => {
-      const form = editor(row);
-      form.classList.add('price-list-row');
-      form.querySelector('legend').textContent = row.product;
-      return form;
-    }));
-      body.replaceChildren(heading, rows);
+    rows.append(...data.map(editor));
+      const labels = element('div', '');
+      labels.className = 'price-columns';
+      for (const name of ['Ürün adı', 'Min (TL)', 'Maks (TL)', '']) labels.append(element('span', name));
+      body.replaceChildren(heading, labels, rows);
     } catch (error) {
       if (!dialog.open || current !== view) return;
       const retry = document.createElement('button');
