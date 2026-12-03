@@ -2164,27 +2164,29 @@ async function enterEditMode(){
           <input id="kargo_adet" value="${d.kargo_adet??""}">
           <small class="cargo-package-help">+ / − ile paket sayısını ayarlayabilirsiniz.</small>
         </div>
-        <div class="form-field">
+        <div class="form-field full-row cargo-kg-field">
           <label for="kargo_kg">Kargo KG</label>
-          <input id="kargo_kg" value="${escapeHtml(CargoWeights.display(d.kargo_kg,d.kargo_adet))}" placeholder="10+5+1">
-          <div class="cargo-package-controls" id="cargo_package_controls" role="group" aria-label="Paket ağırlığı ekle veya çıkar">
-            <div class="cargo-package-stepper" data-weight="10">
-              <span class="cargo-package-weight">10 kg</span>
-              <button type="button" data-cargo-step="minus" aria-label="10 kg paketi çıkar">−</button>
-              <output aria-live="polite">0</output>
-              <button type="button" data-cargo-step="plus" aria-label="10 kg paket ekle">+</button>
-            </div>
-            <div class="cargo-package-stepper" data-weight="5">
-              <span class="cargo-package-weight">5 kg</span>
-              <button type="button" data-cargo-step="minus" aria-label="5 kg paketi çıkar">−</button>
-              <output aria-live="polite">0</output>
-              <button type="button" data-cargo-step="plus" aria-label="5 kg paket ekle">+</button>
-            </div>
-            <div class="cargo-package-stepper" data-weight="1">
-              <span class="cargo-package-weight">1 kg</span>
-              <button type="button" data-cargo-step="minus" aria-label="1 kg paketi çıkar">−</button>
-              <output aria-live="polite">0</output>
-              <button type="button" data-cargo-step="plus" aria-label="1 kg paket ekle">+</button>
+          <div class="cargo-kg-editor">
+            <input id="kargo_kg" value="${escapeHtml(CargoWeights.display(d.kargo_kg,d.kargo_adet))}" placeholder="10+5+1">
+            <div class="cargo-package-controls" id="cargo_package_controls" role="group" aria-label="Paket ağırlığı ekle veya çıkar">
+              <div class="cargo-package-stepper" data-weight="10">
+                <span class="cargo-package-weight">10 kg</span>
+                <button type="button" data-cargo-step="plus" aria-label="10 kg paket ekle">+</button>
+                <output aria-live="polite">0</output>
+                <button type="button" data-cargo-step="minus" aria-label="10 kg paketi çıkar">−</button>
+              </div>
+              <div class="cargo-package-stepper" data-weight="5">
+                <span class="cargo-package-weight">5 kg</span>
+                <button type="button" data-cargo-step="plus" aria-label="5 kg paket ekle">+</button>
+                <output aria-live="polite">0</output>
+                <button type="button" data-cargo-step="minus" aria-label="5 kg paketi çıkar">−</button>
+              </div>
+              <div class="cargo-package-stepper" data-weight="1">
+                <span class="cargo-package-weight">1 kg</span>
+                <button type="button" data-cargo-step="plus" aria-label="1 kg paket ekle">+</button>
+                <output aria-live="polite">0</output>
+                <button type="button" data-cargo-step="minus" aria-label="1 kg paketi çıkar">−</button>
+              </div>
             </div>
           </div>
           <small id="cargo_package_summary" class="cargo-package-summary" aria-live="polite"></small>
