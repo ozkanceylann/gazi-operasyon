@@ -2082,11 +2082,13 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
 
 /* Kargo paket sayacı */
 .cargo-package-help,.cargo-package-summary{display:block;margin-top:6px;color:#607366;font-size:12px;line-height:1.35}
-.cargo-package-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
-.cargo-package-stepper{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:4px 5px;border:1px solid #d9e6dc;border-radius:10px;background:#f1f7f2}
-.cargo-package-weight{font-size:12px;font-weight:700;color:#234631;white-space:nowrap}
-.cargo-package-stepper button{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:1px solid #b9cdbf;border-radius:8px;background:#fff;color:#234631;font-size:18px;font-weight:700;line-height:1;cursor:pointer}
+.cargo-kg-editor{display:flex;align-items:stretch;gap:8px;width:100%}
+.cargo-kg-editor #kargo_kg{flex:1 1 auto;width:0;min-width:0}
+.cargo-package-controls{display:flex;flex:0 0 auto;align-items:stretch;gap:5px;margin:0}
+.cargo-package-stepper{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:42px;padding:3px 4px;border:1px solid #d9e6dc;border-radius:10px;background:#f1f7f2}
+.cargo-package-weight{font-size:11px;font-weight:700;color:#234631;white-space:nowrap}
+.cargo-package-stepper button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:22px;padding:0;border:1px solid #b9cdbf;border-radius:6px;background:#fff;color:#234631;font-size:16px;font-weight:700;line-height:1;cursor:pointer}
 .cargo-package-stepper button[data-cargo-step="plus"]{background:var(--brand);border-color:var(--brand);color:#fff}
-.cargo-package-stepper output{min-width:15px;text-align:center;color:#173624;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.cargo-package-stepper output{min-width:20px;min-height:18px;text-align:center;color:#173624;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;line-height:18px}
 .cargo-package-stepper button:focus-visible{outline:2px solid var(--brand-2);outline-offset:2px}
-@media(max-width:520px){.cargo-package-controls{gap:4px}.cargo-package-stepper{gap:3px;padding:4px 3px}.cargo-package-stepper button{width:26px;height:28px}.cargo-package-weight{font-size:11px}}
+@media(max-width:520px){.cargo-kg-editor{gap:5px}.cargo-package-controls{gap:3px}.cargo-package-stepper{min-width:38px;padding:2px}.cargo-package-stepper button{width:24px;height:21px}.cargo-package-weight{font-size:10px}}
