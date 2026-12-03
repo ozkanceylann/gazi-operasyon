@@ -1,7 +1,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync('app.js','utf8');
 const elements={searchInput:{value:'Zafer'},tabSearchInput:{value:'iade'},pageTitle:{},listSummary:{}};
-const context=vm.createContext({document:{getElementById:id=>elements[id],querySelectorAll:()=>[]},window:{},applyOperationFilter:q=>q,loadOrders:()=>{},currentTab:'iade',cargoFilter:'all',cargoFilterGlobal:false,operationFilter:'',OPERATION_CARDS:{}});
+const context=vm.createContext({document:{getElementById:id=>elements[id],querySelectorAll:()=>[]},window:{},applyOperationFilter:q=>q,loadOrders:()=>{},cancelAutoSearch:()=>{},currentTab:'iade',cargoFilter:'all',cargoFilterGlobal:false,operationFilter:'',OPERATION_CARDS:{}});
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
 vm.runInContext(slice('function applyTabFilter(', '// Dashboard')+slice('const CARGO_STATES =','function cargoBranchPhones(')+slice('const CARGO_FILTER_GROUPS=','async function cargoRequest(')+slice('function updateListHeading(', '\nfunction loadMore('),context);
 // Interpret the actual PostgREST predicates against representative carrier rows.
