@@ -924,6 +924,8 @@ body.login-page {
 .cargo-status--delivered{color:#176341;background:#e4f5eb;border-color:#b8dec8}
 .cargo-status--problem{color:#982837;background:#ffe9eb;border-color:#efbec5}
 .cargo-status--return{color:#713a93;background:#f3e7fa;border-color:#d8b8e9}
+.return-note{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:0.875rem}
+#returnRequestNote{display:block;box-sizing:border-box;width:100%;margin:8px 0 16px;padding:12px;resize:vertical}
 .return-actions{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .orders-page .btn-return-label{display:inline-block;width:auto;min-height:32px;box-sizing:border-box;padding:7px 10px;border:1px solid #d1b5e2;border-radius:7px;background:#f2e6fa;color:#653285;font-family:inherit;font-size:12px;font-weight:600;line-height:1.4;text-decoration:none;cursor:pointer;white-space:normal}
 .orders-page .btn-return-label:hover{background:#e8d4f3}

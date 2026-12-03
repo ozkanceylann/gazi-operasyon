@@ -66,8 +66,11 @@ Deno.serve(async(req:Request)=>{
     if(!Number.isSafeInteger(id)||id<1)return reply({message:'Sipariş numarası geçersiz'},400);
     const returnParcelCount=input.iade_parca_adet==null?null:Number(input.iade_parca_adet);
     if(returnParcelCount!==null&&(!Number.isSafeInteger(returnParcelCount)||returnParcelCount<1||returnParcelCount>100))return reply({message:'İade paket adedi geçersiz'},400);
-    const c=await rpc('begin',id!,returnParcelCount===null?{}:{iade_parca_adet:returnParcelCount});locked=!c.existing;
-    if(c.existing)return reply({success:true,environment:'production',already_created:true,reference:c.reference,url:c.url,iade_parca_adet:c.iade_parca_adet});
+    if(input.iade_notu!=null&&typeof input.iade_notu!=='string')return reply({message:'İade açıklaması geçersiz'},400);
+    const returnNote=input.iade_notu?.trim()||null;
+    if(returnNote&&Array.from(returnNote).length>500)return reply({message:'İade açıklaması en fazla 500 karakter olabilir'},400);
+    const c=await rpc('begin',id!,{iade_parca_adet:returnParcelCount,iade_notu:returnNote});locked=!c.existing;
+    if(c.existing)return reply({success:true,environment:'production',already_created:true,reference:c.reference,url:c.url,iade_parca_adet:c.iade_parca_adet,iade_notu:c.iade_notu});
     if(c.gateway.url!=='https://n8n.ozkanceylan.uk/webhook/gazi_iade_olustur')throw Error('DHL geçit adresi geçersiz');
     let reference=String(c.reference);
     for(let attempt=0;attempt<10;attempt++){
@@ -82,7 +85,7 @@ Deno.serve(async(req:Request)=>{
       if(response.ok&&result.status===200&&dhl?.orderInvoiceId&&dhl.referenceId===reference){
         const saved=await rpc('finish',id!,{reference,url:dhl.returnOrderLabelURL,response:dhl});
         locked=false;
-        return reply({success:true,environment:'production',reference:saved.reference,url:saved.url,iade_parca_adet:saved.iade_parca_adet});
+        return reply({success:true,environment:'production',reference:saved.reference,url:saved.url,iade_parca_adet:saved.iade_parca_adet,iade_notu:saved.iade_notu});
       }
       const message=String(dhl?.error?.Description||dhl?.error?.Message||dhl?.message||dhl?.title||'DHL iade işlemi tamamlanamadı');
       const duplicate=response.ok&&!dhl?.orderInvoiceId&&(

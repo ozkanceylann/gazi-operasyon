@@ -995,9 +995,13 @@ function returnImageUrl(reference,value){
   const url=returnLabelUrl(value);
   return url ? "/iade-fisi.html?"+new URLSearchParams({ref:String(reference),url}).toString() : "";
 }
+function returnNoteMarkup(order){
+  const note=order.iade_notu?.trim();
+  return note ? `<p class="return-note"><strong>İade notu:</strong> ${escapeHtml(note)}</p>` : "";
+}
 function returnOrderActions(order){
   const url=returnLabelUrl(order.iade_etiket_url);
-  if(url)return `<div class="return-actions"><div class="return-action-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">İade Fişini Aç</a></div><span class="return-code">${escapeHtml(order.iade_kodu)}</span>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<span class="return-code">İade talebi: ${Number(order.iade_parca_adet)} paket</span>`:""}</div>`;
+  if(url)return `<div class="return-actions"><div class="return-action-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">İade Fişini Aç</a></div><span class="return-code">${escapeHtml(order.iade_kodu)}</span>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<span class="return-code">İade talebi: ${Number(order.iade_parca_adet)} paket</span>`:""}${returnNoteMarkup(order)}</div>`;
   if(currentTab==="tamamlandi" && (order.isDelivered===true||Number(order.shipmentStatusCode)===5))
     return `<button class="btn-return-label btn-return-label-create" type="button" onclick="event.stopPropagation(); createReturnLabel(${Number(order.siparis_no)}, this)">İADE Etiketi Oluştur</button>`;
   return `<span class="cargo-checked">Geri dönüş kargosu</span>`;
@@ -1015,7 +1019,7 @@ function renderReturnMovements(order){
 function renderReturnDetail(order){
   const url=returnLabelUrl(order.iade_etiket_url);
   if(!url)return "";
-  return `<div class="detail-group return-detail"><div class="detail-title">İade Fişi</div><p>İade kodu: <strong>${escapeHtml(order.iade_kodu)}</strong></p>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<p>Sistemde kayıtlı iade talebi: <strong>${Number(order.iade_parca_adet)} paket</strong></p>`:""}<p>${escapeHtml(returnStage(order))} · ${escapeHtml(formatDateTimeTR(order.iade_tarihi))}</p><div class="return-action-buttons return-detail-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer">İade Fişini Aç</a>${returnCancelButton(order)}<button type="button" class="btn-return-label" data-return-url="${escapeHtml(url)}" onclick="copyReturnDetailLink(this)">Fiş Linkini Kopyala</button></div></div>`;
+  return `<div class="detail-group return-detail"><div class="detail-title">İade Fişi</div><p>İade kodu: <strong>${escapeHtml(order.iade_kodu)}</strong></p>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<p>Sistemde kayıtlı iade talebi: <strong>${Number(order.iade_parca_adet)} paket</strong></p>`:""}<p>${escapeHtml(returnStage(order))} · ${escapeHtml(formatDateTimeTR(order.iade_tarihi))}</p>${returnNoteMarkup(order)}<div class="return-action-buttons return-detail-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer">İade Fişini Aç</a>${returnCancelButton(order)}<button type="button" class="btn-return-label" data-return-url="${escapeHtml(url)}" onclick="copyReturnDetailLink(this)">Fiş Linkini Kopyala</button></div></div>`;
 }
 window.copyReturnDetailLink=async function(button){
   const url=returnLabelUrl(button.dataset.returnUrl);
@@ -1051,33 +1055,42 @@ async function createReturnLabel(id,button){
     if(returnLabelUrl(order.iade_etiket_url)){showReturnLabel({reference:order.iade_kodu,url:order.iade_etiket_url,iade_parca_adet:order.iade_parca_adet});return;}
     const sentPackageCount=Number(String(order.kargo_adet||"1").trim());
     if(!Number.isSafeInteger(sentPackageCount)||sentPackageCount<1)throw new Error("Siparişin gönderilen paket adedi okunamadı.");
-    const requestedReturnCount=await chooseReturnPackageCount(sentPackageCount);
-    if(requestedReturnCount===null)return;
+    const request=await promptReturnRequest(sentPackageCount);
+    if(request===null)return;
     if(button)button.textContent="İade etiketi hazırlanıyor…";
     const {data:session}=await db.auth.getSession();
     if(!session.session?.access_token)throw new Error("Panele yeniden giriş yapın.");
     const response=await fetch(SUPABASE_URL+"/functions/v1/gazi-return-label",{method:"POST",
       headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+session.session.access_token,"Content-Type":"application/json"},
-      body:JSON.stringify({siparis_no:id,iade_parca_adet:requestedReturnCount}),signal:AbortSignal.timeout(90000)});
+      body:JSON.stringify({siparis_no:id,...request}),signal:AbortSignal.timeout(90000)});
     const result=await response.json();
     if(!response.ok||result.success!==true)throw new Error(result.message||"İade etiketi oluşturulamadı.");
+    if(Number(selectedOrder?.siparis_no)===id && document.getElementById("orderModal").style.display==="flex"){
+      selectedOrder={...selectedOrder,iade_kodu:result.reference,iade_etiket_url:result.url,
+        iade_parca_adet:result.iade_parca_adet,iade_notu:result.iade_notu};
+      renderDetails();
+    }
     showReturnLabel(result);
     if(document.getElementById("searchInput").value.trim())await searchOrders();else await loadOrders(true);
   }catch(error){toast(error.name==="TimeoutError"?"İade isteğinin sonucu bekleniyor. Tekrar oluşturmadan önce kaydı kontrol edin.":error.message,10000);}
   finally{busy.iade.delete(id);if(button?.isConnected){button.disabled=false;button.textContent=buttonLabel;}}
 }
 
-function chooseReturnPackageCount(sentPackageCount){
+function promptReturnRequest(sentPackageCount){
   return new Promise(resolve=>{
     const root=document.getElementById("alertRoot"),wrap=document.createElement("div");
     wrap.className="alert-backdrop";
     const selectableCount=Math.min(sentPackageCount,100);
     const options=Array.from({length:selectableCount},(_,i)=>`<option value="${i+1}"${i===selectableCount-1?" selected":""}>${i+1} paket</option>`).join("");
-    wrap.innerHTML=`<form class="alert-card" role="dialog" aria-modal="true" aria-label="İade paket adedi"><div class="alert-title">İade Talebi</div><div class="alert-text">Gönderilen ${sentPackageCount} paketten kaç tanesi için iade talebi var?<br>Bu sayı Gazi sistemine kaydedilir; DHL fişindeki paket adedi değişmez.</div><label for="returnPackageCount">İade paket adedi</label><select id="returnPackageCount" name="count" style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px">${options}</select><div class="alert-actions"><button class="btn-ghost" type="button" data-cancel-return>Vazgeç</button><button class="btn-brand" type="submit">İade Fişini Oluştur</button></div></form>`;
+    wrap.innerHTML=`<form class="alert-card" role="dialog" aria-modal="true" aria-label="İade talebi"><div class="alert-title">İade Talebi</div><div class="alert-text">Gönderilen ${sentPackageCount} paketten kaç tanesi için iade talebi var?<br>Bu sayı Gazi sistemine kaydedilir; DHL fişindeki paket adedi değişmez.</div><label for="returnPackageCount">İade paket adedi</label><select id="returnPackageCount" name="count" style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px">${options}</select><label for="returnRequestNote">İade açıklaması (isteğe bağlı)</label><textarea id="returnRequestNote" name="note" rows="3" maxlength="500" placeholder="Örn. Müşteri iade kargosunu kabul etti"></textarea><div class="alert-actions"><button class="btn-ghost" type="button" data-cancel-return>Vazgeç</button><button class="btn-brand" type="submit">İade Fişini Oluştur</button></div></form>`;
     root.appendChild(wrap);
     const finish=value=>{wrap.remove();resolve(value);};
     wrap.querySelector("[data-cancel-return]").onclick=()=>finish(null);
-    wrap.querySelector("form").onsubmit=event=>{event.preventDefault();finish(Number(wrap.querySelector("select").value));};
+    wrap.querySelector("form").onsubmit=event=>{
+      event.preventDefault();
+      const fields=event.currentTarget.elements;
+      finish({iade_parca_adet:Number(fields.count.value),iade_notu:fields.note.value.trim()||null});
+    };
     wrap.querySelector("select").focus();
   });
 }
