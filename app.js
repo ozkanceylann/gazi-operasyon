@@ -2021,6 +2021,83 @@ async function populateDistrictSelect(cityId, selectedDistrictId){
 /* ============================================================
    DÜZENLEME
 ============================================================ */
+function bindCargoPackageControls(){
+  const kgInput=document.getElementById("kargo_kg");
+  const countInput=document.getElementById("kargo_adet");
+  const controls=document.getElementById("cargo_package_controls");
+  const summary=document.getElementById("cargo_package_summary");
+  if(!kgInput||!countInput||!controls)return;
+
+  const readWeights=({syncCount=false}={})=>{
+    const raw=String(kgInput.value??"").replace(/kg/gi,"").trim();
+    if(!raw)return [];
+    if(raw.includes("+")){
+      const weights=raw.split("+").map(value=>Number(value.trim().replace(",", ".")));
+      if(weights.some(weight=>!Number.isFinite(weight)||weight<=0))return null;
+      if(syncCount)countInput.value=String(weights.length);
+      return weights;
+    }
+    const count=Number(countInput.value);
+    if(Number.isSafeInteger(count)&&count>0){
+      try{return CargoWeights.parse(raw,count);}
+      catch{return null;}
+    }
+    const weight=Number(raw.replace(",", "."));
+    return Number.isFinite(weight)&&weight>0?[weight]:null;
+  };
+
+  const refresh=({syncCount=false}={})=>{
+    const weights=readWeights({syncCount});
+    if(!weights){
+      summary.textContent="KG listesini kontrol edin.";
+      return;
+    }
+    controls.querySelectorAll(".cargo-package-stepper").forEach(row=>{
+      const target=Number(row.dataset.weight);
+      row.querySelector("output").textContent=String(weights.filter(weight=>Math.abs(weight-target)<0.000001).length);
+    });
+    summary.textContent=weights.length?"Toplam "+weights.length+" paket":"Paket eklemek için + tuşunu kullanın.";
+  };
+
+  kgInput.addEventListener("input",()=>refresh({syncCount:true}));
+  countInput.addEventListener("input",()=>refresh());
+
+  controls.addEventListener("click",event=>{
+    const button=event.target.closest("button[data-cargo-step]");
+    if(!button)return;
+    const row=button.closest(".cargo-package-stepper");
+    const weight=Number(row?.dataset.weight);
+    const weights=readWeights();
+    if(!weights){
+      toast("Önce Kargo KG listesindeki değerleri düzeltin.",5000);
+      return;
+    }
+    if(button.dataset.cargoStep==="plus"){
+      if(weights.length>=100){
+        toast("Paket adedi 100'ü geçemez.",5000);
+        return;
+      }
+      weights.push(weight);
+    }else{
+      let index=-1;
+      for(let i=weights.length-1;i>=0;i--){
+        if(Math.abs(weights[i]-weight)<0.000001){index=i;break;}
+      }
+      if(index<0)return;
+      if(weights.length===1){
+        toast("En az bir paket kalmalı.",5000);
+        return;
+      }
+      weights.splice(index,1);
+    }
+    kgInput.value=weights.join("+");
+    countInput.value=String(weights.length);
+    refresh();
+  });
+
+  refresh();
+}
+
 async function enterEditMode(){
   branchSelector=null;
   const d = selectedOrder;
@@ -2082,8 +2159,36 @@ async function enterEditMode(){
           <input id="ilce_kodu" class="input-ghost" value="${d.ilce_kodu ?? ""}" readonly>
         </div>
 
-        <div class="form-field"><label>Kargo Adet</label><input id="kargo_adet" value="${d.kargo_adet??""}"></div>
-        <div class="form-field"><label>Kargo KG</label><input id="kargo_kg" value="${escapeHtml(CargoWeights.display(d.kargo_kg,d.kargo_adet))}" placeholder="5+10+5+6"></div>
+        <div class="form-field">
+          <label for="kargo_adet">Kargo Adet</label>
+          <input id="kargo_adet" value="${d.kargo_adet??""}">
+          <small class="cargo-package-help">+ / − ile paket sayısını ayarlayabilirsiniz.</small>
+        </div>
+        <div class="form-field">
+          <label for="kargo_kg">Kargo KG</label>
+          <input id="kargo_kg" value="${escapeHtml(CargoWeights.display(d.kargo_kg,d.kargo_adet))}" placeholder="10+5+1">
+          <div class="cargo-package-controls" id="cargo_package_controls" role="group" aria-label="Paket ağırlığı ekle veya çıkar">
+            <div class="cargo-package-stepper" data-weight="10">
+              <span class="cargo-package-weight">10 kg</span>
+              <button type="button" data-cargo-step="minus" aria-label="10 kg paketi çıkar">−</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-cargo-step="plus" aria-label="10 kg paket ekle">+</button>
+            </div>
+            <div class="cargo-package-stepper" data-weight="5">
+              <span class="cargo-package-weight">5 kg</span>
+              <button type="button" data-cargo-step="minus" aria-label="5 kg paketi çıkar">−</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-cargo-step="plus" aria-label="5 kg paket ekle">+</button>
+            </div>
+            <div class="cargo-package-stepper" data-weight="1">
+              <span class="cargo-package-weight">1 kg</span>
+              <button type="button" data-cargo-step="minus" aria-label="1 kg paketi çıkar">−</button>
+              <output aria-live="polite">0</output>
+              <button type="button" data-cargo-step="plus" aria-label="1 kg paket ekle">+</button>
+            </div>
+          </div>
+          <small id="cargo_package_summary" class="cargo-package-summary" aria-live="polite"></small>
+        </div>
 
         <div class="form-field full-row"><label>Ürün</label><textarea id="urun_bilgisi">${d.urun_bilgisi??""}</textarea></div>
         <div class="form-field"><label>Tutar</label><input id="toplam_tutar" value="${escapeHtml(OrderSplit.formatAmount(d.toplam_tutar??"",false))}"></div>
@@ -2093,7 +2198,7 @@ async function enterEditMode(){
     </div>
     ${renderOriginalMessage(d)}`;
   bindOriginalMessage(d);
-
+  bindCargoPackageControls();
 
   document.getElementById("delivery_select").addEventListener("change", event => {
     document.getElementById("delivery_branch_field").hidden = event.target.value !== "true";
