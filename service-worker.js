@@ -1,7 +1,7 @@
 // ================================
 // 🔥 VERSION = DEPLOY TARİHİ
 // ================================
-const VERSION = "20261204-cargo-stepper-2";
+const VERSION = "20261209-unmatched-cargo-1";
 const CACHE_NAME = `siparis-app-${VERSION}`;
 
 // Cache edilecek dosyalar
@@ -24,6 +24,9 @@ const ASSETS = [
   "/gonderi-sorgulama.html",
   "/gonderi-sorgulama.js",
   "/gonderi-sorgulama.css",
+  "/eslesmeyen-kargolar.html",
+  "/eslesmeyen-kargolar.js",
+  "/eslesmeyen-kargolar.css",
   "/order-split.js",
   "/order-split.css",
   "/customer-order-history.js",
