@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Eşleşmeyen Kargolar · Gazi Operasyon</title>
+  <script src="config.js?v=20261014-cargo-separate-34"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="theme.css?v=20261121-web-orders-94">
+  <link rel="stylesheet" href="eslesmeyen-kargolar.css?v=20261209-unmatched-cargo-1">
+</head>
+<body class="unmatched-cargo-page">
+  <main class="unmatched-shell">
+    <header class="unmatched-header">
+      <a class="back-link" href="index.html">← Siparişlere dön</a>
+      <p class="eyebrow">GAZİ OPERASYON</p>
+      <h1>Eşleşmeyen Kargolar</h1>
+      <p class="intro">Saatlik ve manuel kargo hareketi güncellemelerinde bir siparişle eşleştirilemeyen gönderiler.</p>
+    </header>
+
+    <section class="unmatched-panel" aria-label="Eşleşmeyen kargo kayıtları">
+      <div class="unmatched-toolbar">
+        <label class="search-field">
+          <span>Gönderi veya referans ara</span>
+          <input id="unmatchedSearch" type="search" placeholder="Takip numarası, referans, durum…" autocomplete="off">
+        </label>
+        <label class="filter-field">
+          <span>Kayıt filtresi</span>
+          <select id="unmatchedFilter">
+            <option value="open">Eşleşmeyen ve birden fazla eşleşenler</option>
+            <option value="all">Tüm kayıtlar</option>
+          </select>
+        </label>
+        <button id="unmatchedRefresh" class="refresh-button" type="button">↻ Yenile</button>
+      </div>
+      <div class="unmatched-summary">
+        <p id="unmatchedStatus" role="status" aria-live="polite">Gazi oturumu kontrol ediliyor…</p>
+        <span id="unmatchedCount"></span>
+      </div>
+      <div id="unmatchedRows" class="unmatched-rows"></div>
+      <button id="unmatchedMore" class="more-button" type="button" hidden>Daha fazla kayıt yükle</button>
+    </section>
+  </main>
+  <script type="module" src="eslesmeyen-kargolar.js?v=20261209-unmatched-cargo-1"></script>
+</body>
+</html>
