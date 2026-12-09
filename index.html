@@ -104,6 +104,34 @@
 #priceListDialog [role=status]:empty { display:none; }
 @media(max-width:480px){#priceListDialog {padding:10px;} #priceListDialog .price-columns,#priceListDialog .price-list-row fieldset {gap:4px;padding:6px 2px;} #priceListDialog .price-list-row button,#priceListDialog .price-columns span:last-child {width:55px;font-size:12px;} }
 </style>
+
+  <style>
+    .orders-page .dhl-login-panel {
+      margin-top:auto; padding:12px 10px 8px; border:1px solid rgba(255,255,255,.2);
+      border-radius:10px; background:rgba(255,255,255,.06); flex-shrink:0;
+    }
+    .orders-page .dhl-login-panel h2 { margin:0 0 8px; color:#fff; font-size:15px; text-align:center; }
+    .orders-page .dhl-login-panel label { display:block; margin:7px 0 3px; color:#e7edf1; font-size:12px; }
+    .orders-page .dhl-login-panel input {
+      display:block; box-sizing:border-box; width:100%; min-width:0; height:34px; padding:6px 8px;
+      border:1px solid #9aa8b2; border-radius:6px; background:#fff; color:#17232b; font:13px inherit;
+    }
+    .orders-page .dhl-login-panel input:disabled { opacity:.75; background:#e6eee8; }
+    .orders-page .dhl-login-panel button {
+      width:100%; min-height:34px; margin-top:9px; border:0; border-radius:7px;
+      background:#e3b742; color:#202719; font-size:13px; font-weight:700; cursor:pointer;
+    }
+    .orders-page .dhl-login-panel button:disabled { opacity:.65; cursor:default; }
+    .orders-page .dhl-login-panel p { margin:7px 0 0; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .orders-page .dhl-login-panel [data-state="success"] { color:#91efaa; }
+    .orders-page .dhl-login-panel [data-state="error"] { color:#ffb1b1; }
+    .orders-page .sidebar > .dhl-login-panel + .btn-logout { margin-top:8px; }
+    @media(max-height:680px) {
+      .orders-page .sidebar { overflow-y:auto; }
+      .orders-page .sidebar > .dhl-login-panel { margin-top:18px; }
+    }
+  </style>
+
 </head>
 
 <body class="orders-page">
@@ -141,6 +169,16 @@
     </ul>
 
     <button id="installAppBtn" type="button" hidden><img src="/icons/siparis-operasyon-192.png" alt="">Ana Ekrana Ekle</button>
+
+    <section id="dhlLoginPanel" class="dhl-login-panel" aria-labelledby="dhlLoginTitle">
+      <h2 id="dhlLoginTitle">DHL Giriş Yap</h2>
+      <label for="dhlUsername">Kullanıcı adı</label>
+      <input id="dhlUsername" name="dhlUsername" type="text" autocomplete="username" placeholder="Kullanıcı adı">
+      <label for="dhlPassword">Şifre</label>
+      <input id="dhlPassword" name="dhlPassword" type="password" autocomplete="current-password" placeholder="Şifre">
+      <button id="dhlSaveCredentials" type="button">Kaydet</button>
+      <p id="dhlLoginStatus" role="status" aria-live="polite">DHL bağlantısı kontrol ediliyor…</p>
+    </section>
     <button class="btn-logout" type="button" onclick="logout()">Çıkış Yap</button>
   </aside>
 
@@ -294,7 +332,7 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script type="module">
     try {
       await window.waitConfig();
-      await import("./app.js?v=20261209-unmatched-cargo-1");
+      await import("./app.js?v=20261210-dhl-credentials-1");
       document.getElementById("brandLogo").src = CONFIG.logo;
       const brandTitle = document.getElementById("brandTitle");
       const brandName = document.createElement("span");
