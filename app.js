@@ -1333,8 +1333,8 @@ async function verifyDhlLogin(credentials={},quiet=false){
   const username=document.getElementById("dhlUsername"),password=document.getElementById("dhlPassword");
   const button=document.getElementById("dhlSaveCredentials"),status=document.getElementById("dhlLoginStatus");
   if(!username||!password||!button||!status)return false;
-  const submitted={Kullanici_adi:String(credentials.Kullanici_adi||username.value||"").trim(),Sifre:String(credentials.Sifre||password.value||"")};
-  const startup=!submitted.Kullanici_adi&&!submitted.Sifre;
+  const startup=!credentials.Kullanici_adi&&!credentials.Sifre&&!password.value&&(username.disabled||!username.value);
+  const submitted=startup?{}:{Kullanici_adi:String(credentials.Kullanici_adi||username.value||"").trim(),Sifre:String(credentials.Sifre||password.value||"")};
   if(!startup&&(!submitted.Kullanici_adi||!submitted.Sifre)){
     status.textContent="Kullanıcı adı ve şifreyi birlikte girin.";status.dataset.state="error";return false;
   }
