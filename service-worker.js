@@ -1,7 +1,7 @@
 // ================================
 // 🔥 VERSION = DEPLOY TARİHİ
 // ================================
-const VERSION = "20261209-customer-return-order-markers-5";
+const VERSION = "20261209-remove-unmatched-cargo-6";
 const CACHE_NAME = `siparis-app-${VERSION}`;
 
 // Cache edilecek dosyalar
@@ -24,9 +24,6 @@ const ASSETS = [
   "/gonderi-sorgulama.html",
   "/gonderi-sorgulama.js",
   "/gonderi-sorgulama.css",
-  "/eslesmeyen-kargolar.html",
-  "/eslesmeyen-kargolar.js",
-  "/eslesmeyen-kargolar.css",
   "/order-split.js",
   "/order-split.css",
   "/customer-order-history.js",
