@@ -1345,7 +1345,8 @@ async function verifyDhlLogin(credentials={},quiet=false){
   status.textContent=startup?"Kayıtlı DHL bağlantısı kontrol ediliyor…":"DHL token'ı alınıyor…";status.dataset.state="";
   try{
     const result=await cargoRequest(CONFIG.webhooks.baglan,{operation:"baglan",...submitted});
-    if(submitted.Kullanici_adi)username.value=submitted.Kullanici_adi;
+    if(result.Kullanici_adi)username.value=result.Kullanici_adi;
+    else if(submitted.Kullanici_adi)username.value=submitted.Kullanici_adi;
     password.value="";password.placeholder="n8n'de güvenli olarak kayıtlı";
     username.disabled=true;password.disabled=true;button.disabled=true;button.textContent="Kaydedildi";
     status.textContent="DHL bağlantısı başarılı. Token n8n Data Table'a kaydedildi."+(result.jwtExpireDate?" Geçerlilik: "+result.jwtExpireDate:"");
