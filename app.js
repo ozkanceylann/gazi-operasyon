@@ -237,11 +237,14 @@ const OPERATION_CARDS = {
   label: {tab:"kargolandi", title:"Etiket Bekleyen Siparişler"},
   handover: {tab:"kargolandi", title:"DHL Teslim Alımı Bekleyen Siparişler"},
   attention: {tab:"sorunlu", title:"Müdahale Gereken Siparişler"},
-  receipt: {tab:"dekont", title:"Dekont Bekleyen Siparişler"}
+  receipt: {tab:"dekont", title:"Dekont / Onay Bekleyen Siparişler"}
 };
 function applyOperationFilter(query, key){
   if(key==="missing")return query.in("siparis_no",missingOperationIds.length?missingOperationIds:[-1]);
-  if(key==="receipt")return query.eq("dekont_bekliyor",true);
+  if(key==="receipt"){
+    const ids=receiptApprovalIds;
+    return ids.length?query.or(`dekont_bekliyor.eq.true,siparis_no.in.(${ids.join(",")})`):query.eq("dekont_bekliyor",true);
+  }
   if(key!=="label" && key!=="handover")return query;
   query=query.or(cargoStateFilter("created"));
   return key==="handover"
@@ -282,6 +285,15 @@ async function openNextMissingOperation(){
   }finally{missingOperationBusy=false;}
 }
 window.openNextMissingOperation=openNextMissingOperation;
+let receiptApprovalIds=[];
+let receiptApprovalQueue=null;
+async function refreshReceiptApprovalQueue(){
+  const {data,error}=await db.rpc("gazi_operation_approval_queue");
+  if(error){receiptApprovalIds=[];receiptApprovalQueue=null;return error;}
+  receiptApprovalIds=[...new Set((Array.isArray(data?.ids)?data.ids:[]).map(Number).filter(Number.isSafeInteger))];
+  receiptApprovalQueue={count:Number(data?.count)||0,parcels:Number(data?.parcels)||0};
+  return null;
+}
 let operationCountsLoading = false;
 let operationCountsUpdatedAt = 0;
 let operationCountsForceQueued = false;
@@ -295,17 +307,20 @@ async function refreshOperationCounts(force=true){
   let complete=true;
   try{
     const {data,error}=await db.rpc("gazi_operation_counts");
+    const approvalQueueError=await refreshReceiptApprovalQueue();
     if(!error&&Array.isArray(data?.missing_pending_ids)){missingOperationIds=[...new Set(data.missing_pending_ids.map(Number).filter(Number.isSafeInteger))];renderMissingOperationNotice();}
     for(const [key,card] of Object.entries(OPERATION_CARDS)){
       const value=panel.querySelector(`[data-operation-count="${key}"]`);
       const parcelValue=panel.querySelector(`[data-operation-parcels="${key}"]`);
-      if(error || typeof data?.[key]!=="number" || typeof data?.[key+"_parcels"]!=="number"){
+      if(error || (key==="receipt"&&approvalQueueError) || typeof data?.[key]!=="number" || typeof data?.[key+"_parcels"]!=="number"){
         complete=false;value.textContent="—";parcelValue.textContent="— parça";
         value.closest("button").title="Sayı alınamadı. Yenile düğmesiyle tekrar deneyin.";
       }else{
-        value.textContent=data[key].toLocaleString("tr-TR");
-        parcelValue.textContent=data[key+"_parcels"].toLocaleString("tr-TR")+" parça";
-        value.closest("button").title=card.title+": "+data[key]+" sipariş · "+data[key+"_parcels"]+" parça";
+        const count=data[key]+(key==="receipt"?receiptApprovalQueue.count:0);
+        const parcels=data[key+"_parcels"]+(key==="receipt"?receiptApprovalQueue.parcels:0);
+        value.textContent=count.toLocaleString("tr-TR");
+        parcelValue.textContent=parcels.toLocaleString("tr-TR")+" parça";
+        value.closest("button").title=card.title+": "+count+" sipariş · "+parcels+" parça";
       }
     }
     operationCountsUpdatedAt=complete?Date.now():0;
@@ -320,9 +335,13 @@ async function refreshOperationCounts(force=true){
     if(operationCountsForceQueued){operationCountsForceQueued=false;void refreshOperationCounts(true);}
   }
 }
-function openOperationQueue(key){
+async function openOperationQueue(key){
   const card=OPERATION_CARDS[key];
   if(!card)return;
+  if(key==="receipt"){
+    const error=await refreshReceiptApprovalQueue();
+    if(error)toast("Onay bekleyenler yüklenemedi; dekont bekleyenler gösteriliyor.",6000);
+  }
   setTab(card.tab,key);
   document.querySelector(".sidebar")?.classList.remove("open");
 }
