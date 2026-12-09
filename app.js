@@ -1326,10 +1326,46 @@ async function connectCargo(){
   try{
     const result=await cargoRequest(CONFIG.webhooks.baglan,{operation:"baglan"});
     document.getElementById("cargoSyncStatus").textContent="DHL canlı bağlantısı hazır. Token geçerlilik: "+result.jwtExpireDate;
+    const panel=document.getElementById("dhlLoginPanel");
+    if(panel)await verifyDhlLogin({},true);
     toast("DHL canlı hesabına bağlanıldı. Token n8n'de saklandı.");
   }catch(error){toast(error.message,8000);}
   finally{button.disabled=false;button.textContent=label;}
 }
+async function verifyDhlLogin(credentials={},quiet=false){
+  const username=document.getElementById("dhlUsername"),password=document.getElementById("dhlPassword");
+  const button=document.getElementById("dhlSaveCredentials"),status=document.getElementById("dhlLoginStatus");
+  if(!username||!password||!button||!status)return false;
+  const submitted={Kullanici_adi:String(credentials.Kullanici_adi||username.value||"").trim(),Sifre:String(credentials.Sifre||password.value||"")};
+  const startup=!submitted.Kullanici_adi&&!submitted.Sifre;
+  if(!startup&&(!submitted.Kullanici_adi||!submitted.Sifre)){
+    status.textContent="Kullanıcı adı ve şifreyi birlikte girin.";status.dataset.state="error";return false;
+  }
+  const label=button.textContent;button.disabled=true;button.textContent=startup?"Kontrol ediliyor…":"Giriş yapılıyor…";
+  status.textContent=startup?"Kayıtlı DHL bağlantısı kontrol ediliyor…":"DHL token'ı alınıyor…";status.dataset.state="";
+  try{
+    const result=await cargoRequest(CONFIG.webhooks.baglan,{operation:"baglan",...submitted});
+    if(submitted.Kullanici_adi)username.value=submitted.Kullanici_adi;
+    password.value="";password.placeholder="n8n'de güvenli olarak kayıtlı";
+    username.disabled=true;password.disabled=true;button.disabled=true;button.textContent="Kaydedildi";
+    status.textContent="DHL bağlantısı başarılı. Token n8n Data Table'a kaydedildi."+(result.jwtExpireDate?" Geçerlilik: "+result.jwtExpireDate:"");
+    status.dataset.state="success";
+    const cargoStatus=document.getElementById("cargoSyncStatus");
+    if(cargoStatus)cargoStatus.textContent="DHL canlı bağlantısı hazır. Token geçerlilik: "+(result.jwtExpireDate||"");
+    return true;
+  }catch(error){
+    button.disabled=false;button.textContent=label;
+    status.textContent=startup?"Kayıtlı DHL girişi bulunamadı. Kullanıcı adı ve şifrenizi girin.":error.message;
+    status.dataset.state="error";return false;
+  }
+}
+function initDhlLoginPanel(){
+  const button=document.getElementById("dhlSaveCredentials");
+  if(!button)return;
+  button.addEventListener("click",()=>verifyDhlLogin());
+  verifyDhlLogin({},true);
+}
+initDhlLoginPanel();
 let cargoSummaryReadAt=0;
 let cargoSummaryReadVersion=0;
 function formatCargoSummary(result, completedAt){
