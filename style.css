@@ -1967,6 +1967,8 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
 .customer-history-list button{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:42px;margin:0;padding:8px 6px;border:0;border-radius:6px;background:transparent;color:#e1e8d8;text-align:left;box-shadow:none;font-size:12px;line-height:1.4;white-space:normal}
 .customer-history-list button:hover,.customer-history-list button[aria-current=true]{background:#86a87922}
 .customer-history-list button>span{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px}
+.customer-history-order-id{display:inline-flex!important;align-items:center!important;gap:6px!important}
+.customer-history-order-id .order-stage-badge{white-space:nowrap}
 .customer-history-list button small{font-size:9px;color:#c3d5b9}
 .customer-history-list time{font-size:11px;color:#b8cbb0;white-space:nowrap}
 .customer-order-history summary:focus-visible,.customer-history-list button:focus-visible{outline:2px solid #d4ba81;outline-offset:2px}

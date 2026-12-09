@@ -40,7 +40,7 @@ begin
   ), histories as (
     select customer_key, count(*) as total,
       count(*) filter (where has_return) as return_count,
-      jsonb_agg(jsonb_build_object('siparis_no', siparis_no, 'tarih', tarih) order by ordinal desc) as orders
+      jsonb_agg(jsonb_build_object('siparis_no', siparis_no, 'tarih', tarih, 'has_return', has_return) order by ordinal desc) as orders
     from numbered group by customer_key
   )
   select coalesce(jsonb_object_agg(r.siparis_no::text,

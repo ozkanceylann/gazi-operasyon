@@ -44,7 +44,8 @@
     return '<details class="customer-order-history"><summary><span class="customer-order-badges"><strong' + badgeStyle(history.ordinal) + '>' + history.ordinal + '. siparişi</strong><span class="order-stage-badge ' + returnTone + '" aria-label="Müşterinin iade sayısı: ' + returnCount + '">' + returnCount + ' iade</span></span><span class="customer-history-arrow" aria-hidden="true"></span></summary><div class="customer-history-list" aria-label="Müşterinin siparişleri">' + history.orders.map(function (item) {
       var id = Number(item.siparis_no);
       if (!Number.isSafeInteger(id) || id <= 0) return '';
-      return '<button type="button" data-customer-order="' + id + '"' + (id === current ? ' aria-current="true"' : '') + ' aria-label="' + id + ' numaralı siparişi aç, ' + escape(date(item.tarih)) + '"><span>#' + id + (id === current ? '<small>Bu sipariş</small>' : '') + '</span><time>' + escape(date(item.tarih)) + '</time></button>';
+      var returnBadge = item.has_return ? '<span class="order-stage-badge order-stage-badge--return">İade</span>' : '';
+      return '<button type="button" data-customer-order="' + id + '"' + (id === current ? ' aria-current="true"' : '') + ' aria-label="' + id + ' numaralı siparişi aç' + (item.has_return ? ', iade siparişi' : '') + ', ' + escape(date(item.tarih)) + '"><span class="customer-history-order-id">#' + id + (id === current ? '<small>Bu sipariş</small>' : '') + returnBadge + '</span><time>' + escape(date(item.tarih)) + '</time></button>';
     }).join('') + '</div></details>';
   }
   function bind(openOrder) {
