@@ -1956,6 +1956,7 @@ body.orders-page { --bg:#101d15; --text:#edf0e3; background:#101d15; color:#edf0
 .customer-order-history{margin-top:4px;min-width:0;max-width:100%;text-align:left;color:#e1e8d8}
 .customer-order-history summary{list-style:none;display:flex;align-items:center;justify-content:flex-start;gap:10px;cursor:pointer;min-height:0;padding:0;white-space:nowrap}
 .customer-order-history summary::-webkit-details-marker{display:none}
+.customer-order-badges{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .customer-order-history summary strong{display:inline-flex;align-items:center;min-height:26px;padding:3px 8px;border:1px solid #bda46d88;border-radius:7px;background:#c7a56a1c;font-size:12px;font-weight:700;color:#ecd8ae}
 .customer-history-arrow{width:7px;height:7px;border-right:2px solid #d4ba81;border-bottom:2px solid #d4ba81;transform:rotate(45deg);flex-shrink:0;margin:0 3px 4px 0}
 .customer-order-history[open] .customer-history-arrow{transform:rotate(225deg);margin-bottom:0}

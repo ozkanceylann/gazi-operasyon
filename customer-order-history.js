@@ -39,7 +39,8 @@
       return '<span class="customer-history-unavailable">Sipariş geçmişi alınamadı</span>';
     }
     var current = Number(order.siparis_no);
-    return '<details class="customer-order-history"><summary><strong' + badgeStyle(history.ordinal) + '>' + history.ordinal + '. siparişi</strong><span class="customer-history-arrow" aria-hidden="true"></span></summary><div class="customer-history-list" aria-label="Müşterinin siparişleri">' + history.orders.map(function (item) {
+    var returnCount = Number.isSafeInteger(Number(history.return_count)) ? Math.max(0, Number(history.return_count)) : 0;
+    return '<details class="customer-order-history"><summary><span class="customer-order-badges"><strong' + badgeStyle(history.ordinal) + '>' + history.ordinal + '. siparişi</strong><span class="badge return-label-status">' + returnCount + ' iade</span></span><span class="customer-history-arrow" aria-hidden="true"></span></summary><div class="customer-history-list" aria-label="Müşterinin siparişleri">' + history.orders.map(function (item) {
       var id = Number(item.siparis_no);
       if (!Number.isSafeInteger(id) || id <= 0) return '';
       return '<button type="button" data-customer-order="' + id + '"' + (id === current ? ' aria-current="true"' : '') + ' aria-label="' + id + ' numaralı siparişi aç, ' + escape(date(item.tarih)) + '"><span>#' + id + (id === current ? '<small>Bu sipariş</small>' : '') + '</span><time>' + escape(date(item.tarih)) + '</time></button>';

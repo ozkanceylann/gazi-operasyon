@@ -15,6 +15,7 @@ begin
   end if;
   with visible as materialized (
     select o.siparis_no, o.tarih,
+      nullif(btrim(o.iade_kodu), '') is not null as has_return,
       case
         when length(p.digits) between 10 and 14 and right(p.digits, 10) ~ '^5[0-9]{9}$'
           then 'tel:' || right(p.digits, 10)
@@ -32,11 +33,12 @@ begin
     where v.customer_key in (select customer_key from requested)
   ), histories as (
     select customer_key, count(*) as total,
+      count(*) filter (where has_return) as return_count,
       jsonb_agg(jsonb_build_object('siparis_no', siparis_no, 'tarih', tarih) order by ordinal desc) as orders
     from numbered group by customer_key
   )
   select coalesce(jsonb_object_agg(r.siparis_no::text,
-    jsonb_build_object('ordinal', n.ordinal, 'total', h.total, 'orders', h.orders)), '{}'::jsonb)
+    jsonb_build_object('ordinal', n.ordinal, 'total', h.total, 'return_count', h.return_count, 'orders', h.orders)), '{}'::jsonb)
   into result
   from requested r join numbered n using (siparis_no, customer_key)
   join histories h using (customer_key);
