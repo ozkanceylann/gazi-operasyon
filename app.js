@@ -1324,10 +1324,7 @@ async function connectCargo(){
   const button=document.getElementById("connectCargoBtn");if(button.disabled)return;
   button.disabled=true;const label=button.textContent;button.textContent="Bağlanıyor…";
   try{
-    const result=await cargoRequest(CONFIG.webhooks.baglan,{operation:"baglan"});
-    document.getElementById("cargoSyncStatus").textContent="DHL canlı bağlantısı hazır. Token geçerlilik: "+result.jwtExpireDate;
-    const panel=document.getElementById("dhlLoginPanel");
-    if(panel)await verifyDhlLogin({},true);
+    if(!await verifyDhlLogin())throw new Error(document.getElementById("dhlLoginStatus")?.textContent||"DHL bağlantısı kurulamadı.");
     toast("DHL canlı hesabına bağlanıldı. Token n8n'de saklandı.");
   }catch(error){toast(error.message,8000);}
   finally{button.disabled=false;button.textContent=label;}
