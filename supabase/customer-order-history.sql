@@ -15,7 +15,13 @@ begin
   end if;
   with visible as materialized (
     select o.siparis_no, o.tarih,
-      nullif(btrim(o.iade_kodu), '') is not null as has_return,
+      (
+        nullif(btrim(o.iade_kodu), '') is not null
+        or (
+          coalesce(o.kargo_durumu, '') not in ('İptal', 'Silindi')
+          and (o."shipmentStatusCode" = 7 or replace(trim(coalesce(o."shipmentStatus", '')), '_', ' ') = 'Geri Geliyor')
+        )
+      ) as has_return,
       case
         when length(p.digits) between 10 and 14 and right(p.digits, 10) ~ '^5[0-9]{9}$'
           then 'tel:' || right(p.digits, 10)
