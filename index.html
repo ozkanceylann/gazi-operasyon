@@ -107,24 +107,32 @@
 
   <style>
     .orders-page .dhl-login-panel {
-      margin-top:auto; padding:12px 10px 8px; border:1px solid rgba(255,255,255,.2);
-      border-radius:10px; background:rgba(255,255,255,.06); flex-shrink:0;
+      margin-top:auto; padding:8px; border:1px solid rgba(255,255,255,.2);
+      border-radius:9px; background:rgba(255,255,255,.06); flex-shrink:0;
     }
-    .orders-page .dhl-login-panel h2 { margin:0 0 8px; color:#fff; font-size:15px; text-align:center; }
-    .orders-page .dhl-login-panel label { display:block; margin:7px 0 3px; color:#e7edf1; font-size:12px; }
-    .orders-page .dhl-login-panel input {
+    .orders-page .dhl-login-form[hidden] { display:none!important; }
+    .orders-page .dhl-login-form label { display:block; margin:7px 0 3px; color:#e7edf1; font-size:12px; }
+    .orders-page .dhl-login-form input {
       display:block; box-sizing:border-box; width:100%; min-width:0; height:34px; padding:6px 8px;
       border:1px solid #9aa8b2; border-radius:6px; background:#fff; color:#17232b; font-family:inherit; font-size:13px;
     }
-    .orders-page .dhl-login-panel input:disabled { opacity:.75; background:#e6eee8; }
-    .orders-page .dhl-login-panel button {
+    .orders-page .dhl-login-form input:disabled { opacity:.75; background:#e6eee8; }
+    .orders-page .dhl-login-form button {
       width:100%; min-height:34px; margin-top:9px; border:0; border-radius:7px;
       background:#e3b742; color:#202719; font-size:13px; font-weight:700; cursor:pointer;
     }
-    .orders-page .dhl-login-panel button:disabled { opacity:.65; cursor:default; }
-    .orders-page .dhl-login-panel p { margin:7px 0 0; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
-    .orders-page .dhl-login-panel [data-state="success"] { color:#91efaa; }
-    .orders-page .dhl-login-panel [data-state="error"] { color:#ffb1b1; }
+    .orders-page .dhl-login-form button:disabled { opacity:.65; cursor:default; }
+    .orders-page .dhl-login-form p { margin:7px 0 0; font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+    .orders-page .dhl-login-form [data-state="success"] { color:#91efaa; }
+    .orders-page .dhl-login-form [data-state="error"] { color:#ffb1b1; }
+    .orders-page .dhl-login-toggle {
+      display:flex; align-items:center; justify-content:space-between; gap:8px;
+      width:100%; min-height:30px; margin:0; padding:4px 2px; border:0; background:transparent;
+      color:#fff; font:600 13px/1.25 inherit; text-align:left; cursor:pointer;
+    }
+    .orders-page .dhl-login-arrow { display:inline-block; color:#e3b742; font-size:22px; line-height:1; transition:transform .16s ease; }
+    .orders-page .dhl-login-toggle[aria-expanded="true"] .dhl-login-arrow { transform:rotate(-90deg); }
+    .orders-page .dhl-login-toggle:focus-visible { outline:2px solid #e3b742; outline-offset:2px; }
     .orders-page .sidebar > .dhl-login-panel + .btn-logout { margin-top:8px; }
     @media(max-height:680px) {
       .orders-page .sidebar { overflow-y:auto; }
@@ -170,14 +178,18 @@
 
     <button id="installAppBtn" type="button" hidden><img src="/icons/siparis-operasyon-192.png" alt="">Ana Ekrana Ekle</button>
 
-    <section id="dhlLoginPanel" class="dhl-login-panel" aria-labelledby="dhlLoginTitle">
-      <h2 id="dhlLoginTitle">DHL Giriş Yap</h2>
-      <label for="dhlUsername">Kullanıcı adı</label>
-      <input id="dhlUsername" name="dhlUsername" type="text" autocomplete="username" placeholder="Kullanıcı adı">
-      <label for="dhlPassword">Şifre</label>
-      <input id="dhlPassword" name="dhlPassword" type="password" autocomplete="current-password" placeholder="Şifre">
-      <button id="dhlSaveCredentials" type="button">Kaydet</button>
-      <p id="dhlLoginStatus" role="status" aria-live="polite">DHL bağlantısı kontrol ediliyor…</p>
+    <section id="dhlLoginPanel" class="dhl-login-panel">
+      <div id="dhlLoginForm" class="dhl-login-form" hidden>
+        <label for="dhlUsername">Kullanıcı adı</label>
+        <input id="dhlUsername" name="dhlUsername" type="text" autocomplete="username" placeholder="Kullanıcı adı">
+        <label for="dhlPassword">Şifre</label>
+        <input id="dhlPassword" name="dhlPassword" type="password" autocomplete="current-password" placeholder="Şifre">
+        <button id="dhlSaveCredentials" type="button">Kaydet</button>
+        <p id="dhlLoginStatus" role="status" aria-live="polite">DHL bağlantısı kontrol ediliyor…</p>
+      </div>
+      <button id="dhlLoginToggle" class="dhl-login-toggle" type="button" aria-expanded="false" aria-controls="dhlLoginForm">
+        <span>DHL Giriş Yap</span><span class="dhl-login-arrow" aria-hidden="true">›</span>
+      </button>
     </section>
     <button class="btn-logout" type="button" onclick="logout()">Çıkış Yap</button>
   </aside>
@@ -332,7 +344,7 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script type="module">
     try {
       await window.waitConfig();
-      await import("./app.js?v=20261210-dhl-credentials-1");
+      await import("./app.js?v=20261210-dhl-accordion-2");
       document.getElementById("brandLogo").src = CONFIG.logo;
       const brandTitle = document.getElementById("brandTitle");
       const brandName = document.createElement("span");
