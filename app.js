@@ -1359,8 +1359,19 @@ async function verifyDhlLogin(credentials={},quiet=false){
 }
 function initDhlLoginPanel(){
   const button=document.getElementById("dhlSaveCredentials");
-  if(!button)return;
-  button.addEventListener("click",()=>verifyDhlLogin());
+  const toggle=document.getElementById("dhlLoginToggle");
+  const form=document.getElementById("dhlLoginForm");
+  if(button)button.addEventListener("click",()=>verifyDhlLogin());
+  if(toggle&&form)toggle.addEventListener("click",()=>{
+    const open=toggle.getAttribute("aria-expanded")!=="true";
+    toggle.setAttribute("aria-expanded",String(open));
+    form.hidden=!open;
+    document.getElementById("dhlLoginPanel")?.classList.toggle("is-open",open);
+    if(open){
+      const firstInput=form.querySelector("input:not(:disabled)");
+      if(firstInput)firstInput.focus();
+    }
+  });
   verifyDhlLogin({},true);
 }
 initDhlLoginPanel();
