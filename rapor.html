@@ -48,6 +48,12 @@
     .orders-page .orders-table #weekdaySummary tr,
     .orders-page .orders-table #weekdaySummary tr:nth-child(even) { background:var(--ui-card); }
     .orders-page .orders-table #weekdaySummary td { color:var(--ui-ink); background:transparent; border-color:var(--ui-line); }
+    .report-product-summary,.report-unmatched-summary{margin-top:18px;overflow-x:auto}
+    .report-product-summary h4,.report-unmatched-summary h4{margin:0 0 8px;color:var(--ui-ink);font-size:14px}
+    .report-product-table{width:100%;border-collapse:collapse;font-size:13px}
+    .report-product-table th,.report-product-table td{padding:8px;text-align:left;border-bottom:1px solid var(--ui-line);color:var(--ui-ink)}
+    .report-product-table th:last-child,.report-product-table td:last-child{text-align:right;white-space:nowrap}
+    .report-unmatched-summary p{font-size:12px;color:var(--ui-muted);margin:4px 0 8px}
     #reportMore[hidden]{display:none}
     @media(max-width:800px){.report-extra-grid{grid-template-columns:minmax(0,1fr)}}
   </style>
@@ -137,7 +143,7 @@
       <div class="table-wrapper"><table class="orders-table"><thead><tr><th>Gün</th><th>Sipariş</th><th>Parça</th><th>Ciro (TL)</th></tr></thead><tbody id="weekdaySummary"></tbody></table></div>
     </section>
     <section class="report-extra-grid" aria-label="Ek satış raporları">
-      <article class="report-chart-card"><h3>En çok satılan ürünler</h3><p>İptal dışındaki kayıtlarda ürünü içeren sipariş sayısı. Ürün açıklamalarına göre ilk 10.</p><div class="report-chart-area"><canvas id="productChart" aria-label="En çok satılan ürünler" role="img"></canvas></div></article>
+      <article class="report-chart-card"><h3>En çok satılan ürünler</h3><p>İptal dışındaki kayıtlarda standart ürün gruplarına göre toplam ürün adedi. Farklı 3’lü paket içerikleri tek ürün sayılır.</p><div class="report-chart-area"><canvas id="productChart" aria-label="En çok satılan ürün adedi" role="img"></canvas></div><div id="productSummary" class="report-product-summary"></div><div id="unmatchedProductSummary" class="report-unmatched-summary"></div></article>
       <article class="report-chart-card"><h3>Sipariş durumları</h3><p>Seçili dönemin durum dağılımı.</p><div class="report-chart-area"><canvas id="statusChart" aria-label="Sipariş durumları" role="img"></canvas></div></article>
       <article class="report-chart-card"><h3>En çok sipariş gelen şehirler</h3><p>İlk 10 şehir · sipariş sayısı.</p><div class="report-chart-area"><canvas id="cityChart" aria-label="Şehirlere göre siparişler" role="img"></canvas></div></article>
       <article class="report-chart-card"><h3>Günlük sipariş tutarı</h3><p>İptal dışındaki sipariş tutarları; tahsilat bilgisi değildir.</p><div class="report-chart-area"><canvas id="amountChart" aria-label="Günlük sipariş tutarı" role="img"></canvas></div></article>
@@ -340,12 +346,125 @@
     buildCharts(rows);
   }
 
-  function productNames(value){
-    if(Array.isArray(value))return value.map(String);
-    const text=String(value||"").trim();
-    if(!text)return [];
-    try{const parsed=JSON.parse(text);if(Array.isArray(parsed))return parsed.map(String);}catch{}
-    return text.split(/\n|;/).map(x=>x.trim()).filter(Boolean);
+  function normalizeProductText(value){return String(value??"").normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/[^a-z0-9]+/g," ").trim().replace(/\s+/g," ");}
+  function productLines(value){
+    let values=Array.isArray(value)?value.map(String):null;
+    const text=String(value??"").trim();
+    if(!values&&text){try{const parsed=JSON.parse(text);if(Array.isArray(parsed))values=parsed.map(String);}catch{}}
+    if(!values)values=text?[text]:[];
+    return values.flatMap(line=>String(line).replace(/(?<=\S)\s+(?=\d+(?:[.,]\d+)?\s*kg\b)/gi,"\n").split(/\n|;|\s+\+\s+/).map(x=>x.trim()).filter(Boolean));
+  }
+  const reportProduct=(code,name)=>({code,name});
+  const productMarker=/(?:(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)?\s*)?(3\s*(?:lu|li)\s*(?:zeytin\s*)?paket(?:i)?|tursu\s*(?:paket(?:i)?)?|tanisma\s*paket(?:i)?|cekirdeksiz\s+uzum|kuru\s+uzum|sari\s+uzum|uzum|az\s*tuzlu|tuzsuz|hip(?:er|per)|eko|eco|biber\s+salcasi|domat\s+kirma|d\s+kirma|kirma|biberli|izgara|portakalli|limonlu|yaban\s+mersinli|pancarli|koy\s+kirma|uslu(?:\s+pembe)?\s+cizik|pembe\s+cizik|edremit\s+cizik|kokteyl|yesil|jumbo|mega\s+duble|duble|iri\s+teneke|kuru\s+sele|kalamata|zeytin\s+ezmesi|recel\s+paket(?:i)?|ceviz|badem|domates\s+salcasi|salca|gun\s+kurusu|kayisi|incir|yaprak)/gi;
+  function markerProduct(term,line){
+    const t=normalizeProductText(term),n=normalizeProductText(line);
+    if(/^3\s*(?:lu|li)/.test(t))return reportProduct("P031","3’lü Zeytin Paketi");
+    if(t.includes("tanisma"))return reportProduct("P032","Tanışma Paketi");
+    if(t.includes("tursu"))return reportProduct("R003","Turşu Paketi");
+    if(t.includes("uzum"))return reportProduct("R002","Üzüm");
+    if(t.includes("tuzsuz"))return reportProduct("R004","Tuzsuz Siyah Zeytin");
+    if(t.includes("az tuzlu"))return reportProduct("P027","Az Tuzlu");
+    if(t.includes("hip"))return reportProduct("P026","Hiper");
+    if(t==="eko"||t==="eco")return reportProduct("P025","Eko");
+    if(t.includes("salca"))return reportProduct(t.includes("biber")?"P038":"P037",t.includes("biber")?"Biber Salçası":"Domates Salçası");
+    if(/^(?:biberli|domat|d kirma|kirma|izgara|portakalli|limonlu|yaban|pancarli|koy kirma|uslu|edremit|kokteyl|yesil)$/.test(t)||(/zeytin|kirma/.test(n)&&/yesil/.test(n)))return reportProduct("R001","Yeşil Zeytin Çeşitleri");
+    if(t.includes("jumbo"))return reportProduct("P028","Jumbo");
+    if(t.includes("mega")&&t.includes("duble"))return reportProduct("R005","Mega Duble");
+    if(t.includes("duble"))return reportProduct("R006","Duble");
+    if(t.includes("iri teneke"))return reportProduct("R007","İri Teneke");
+    if(t.includes("kuru sele"))return reportProduct("P017","Kuru Sele");
+    if(t.includes("kalamata"))return reportProduct("P019","Kalamata");
+    if(t.includes("ezmesi"))return reportProduct("P020","Zeytin Ezmesi");
+    if(t.includes("recel"))return reportProduct(n.includes("12")?"P034":"P033",n.includes("12")?"Reçel Paketi 12’li":"Reçel Paketi 6’lı");
+    if(t.includes("ceviz"))return reportProduct("P035","Ceviz");
+    if(t.includes("badem"))return reportProduct("P036","Badem");
+    if(t.includes("kayisi"))return reportProduct("P039","Kayısı");
+    if(t.includes("incir"))return reportProduct("P040","İncir");
+    if(t.includes("yaprak"))return reportProduct("R008","Yaprak");
+    if(t.includes("siyah")||n.includes("siyah"))return reportProduct("R009","Siyah Zeytin (Diğer)");
+    return null;
+  }
+  function classifyProductLine(line){
+    const n=normalizeProductText(line);
+    if(!n)return null;
+    if(/3\s*(?:lu|li)\s*(?:zeytin\s*)?paket/.test(n))return reportProduct("P031","3’lü Zeytin Paketi");
+    if(n.includes("tanisma paket"))return reportProduct("P032","Tanışma Paketi");
+    if(n.includes("tursu"))return reportProduct("R003","Turşu Paketi");
+    if(n.includes("uzum"))return reportProduct("R002","Üzüm");
+    if(n.includes("az tuzlu"))return reportProduct("P027","Az Tuzlu");
+    if(n.includes("tuzsuz"))return reportProduct("R004","Tuzsuz Siyah Zeytin");
+    if(/\bhip(?:er|per)\b/.test(n))return reportProduct("P026","Hiper");
+    if(/\b(?:eko|eco)\b/.test(n))return reportProduct("P025","Eko");
+    if(n.includes("sele")&&n.includes("kampanya"))return reportProduct("R010","Kampanyalı Sele");
+    if(n.includes("kampanya")&&(n.includes("siyah")||n.includes("zeytin")))return reportProduct("R011","Kampanyalı Siyah Zeytin · Fiyatı Belirsiz");
+    if(n.includes("biber salcasi"))return reportProduct("P038","Biber Salçası");
+    if(n.includes("domates salcasi"))return reportProduct("P037","Domates Salçası");
+    const greenTerms=["biberli","domat","kirma","izgara","portakalli","limonlu","yaban mersinli","pancarli","koy kirma","uslu","pembe cizik","edremit cizik","kokteyl"];
+    if(n.includes("yesil")||(!n.includes("siyah")&&greenTerms.some(term=>n.includes(term))))return reportProduct("R001","Yeşil Zeytin Çeşitleri");
+    const marker=productMarker.exec(n);productMarker.lastIndex=0;
+    if(marker)return markerProduct(marker[2],n);
+    if(n.includes("siyah gemlik")||n.includes("gemlik siyah"))return reportProduct("P021","Siyah Gemlik");
+    if(n.includes("jumbo"))return reportProduct("P028","Jumbo");
+    if(n.includes("mega")&&n.includes("duble"))return reportProduct("R005","Mega Duble");
+    if(n.includes("duble"))return reportProduct("R006","Duble");
+    if(n.includes("iri teneke"))return reportProduct("R007","İri Teneke");
+    if(n.includes("kuru sele"))return reportProduct("P017","Kuru Sele");
+    if(n.includes("kalamata"))return reportProduct("P019","Kalamata");
+    if(n.includes("ezmesi"))return reportProduct("P020","Zeytin Ezmesi");
+    if(n.includes("ceviz"))return reportProduct("P035","Ceviz");
+    if(n.includes("badem"))return reportProduct("P036","Badem");
+    if(n.includes("kayisi"))return reportProduct("P039","Kayısı");
+    if(n.includes("incir"))return reportProduct("P040","İncir");
+    if(n.includes("yaprak"))return reportProduct("R008","Yaprak");
+    if(n.includes("siyah")&&n.includes("zeytin"))return reportProduct("R011","Siyah Zeytin · Fiyatı Belirsiz");
+    return null;
+  }
+  function explicitQuantity(line,index,match){
+    const markerText=normalizeProductText(match[2]||"");
+    if(/^3\s*(?:lu|li)/.test(markerText)){
+      const prefix=line.slice(0,index).match(/(?:^|\s)(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)\s*$/i);
+      return prefix?Math.max(1,Number(prefix[1])||1):1;
+    }
+    if(match[1])return Math.max(1,Number(match[1])||1);
+    const before=line.slice(0,index).match(/(?:^|\s)(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)\s*$/i);
+    if(before)return Math.max(1,Number(before[1])||1);
+    const after=line.slice(index+match[0].length).match(/^\s*(?:x|×)\s*(\d+)/i);
+    return after?Math.max(1,Number(after[1])||1):1;
+  }
+  function leadingQuantity(line){
+    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parca|kova|bidon|paket)\s+/i);
+    if(m)return Math.max(1,Number(m[1])||1);
+    const simple=String(line).match(/^\s*(\d+)\s+(?=(?:eko|eco|hiper|hipper|biberli|kirma)\b)/i);
+    return simple?Math.max(1,Number(simple[1])||1):1;
+  }
+  function itemsForOrder(order){
+    const items=[];
+    for(const rawLine of productLines(order.urun_bilgisi)){
+      const line=rawLine.replace(/^[\[\]"']+|[\[\]"']+$/g,"").trim();
+      const markers=[...line.matchAll(productMarker)];productMarker.lastIndex=0;
+      if(markers.length>1&&markers.every(m=>normalizeProductText(m[2]).includes("uzum"))){items.push({item:reportProduct("R002","Üzüm"),qty:leadingQuantity(line),raw:line});continue;}
+      if(markers.length>1){
+        for(const m of markers){const item=markerProduct(m[2],line);if(item)items.push({item,qty:explicitQuantity(line,m.index,m)});}
+        continue;
+      }
+      const item=classifyProductLine(line);
+      if(item){const m=markers[0];items.push({item,qty:m?explicitQuantity(line,m.index,m):leadingQuantity(line),raw:line});}
+      else if(line)items.push({item:null,qty:leadingQuantity(line),raw:line});
+    }
+    const ambiguous=items.filter(x=>x.item?.code==="R011");
+    if(ambiguous.length===1&&items.length===1){
+      const amount=parseAmount(order.toplam_tutar),prices=[{amount:1100,item:reportProduct("P025","Eko")},{amount:1300,item:reportProduct("P026","Hiper")},{amount:1500,item:reportProduct("R004","Tuzsuz Siyah Zeytin")}];
+      const price=prices.find(x=>amount>0&&Number.isInteger(amount/x.amount));
+      if(price){ambiguous[0].item=price.item;ambiguous[0].qty=Math.max(ambiguous[0].qty,amount/price.amount);}
+    }
+    for(const row of ambiguous)if(row.item?.code==="R011"){row.item=null;row.raw=row.raw||"Kampanyalı siyah zeytin";}
+    return items;
+  }
+  function renderProductSummary(products,unmatched){
+    const table=document.getElementById("productSummary"),rows=[...products].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"tr"));
+    table.innerHTML=rows.length?`<h4>Standart ürün toplamları</h4><table class="report-product-table"><thead><tr><th>Ürün</th><th>Adet</th></tr></thead><tbody>${rows.map(([name,count])=>`<tr><td>${escapeReport(name)}</td><td>${count.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"<p>Ürün eşleşmesi yok.</p>";
+    const unknown=document.getElementById("unmatchedProductSummary"),items=[...unmatched.values()].sort((a,b)=>b.qty-a.qty||a.raw.localeCompare(b.raw,"tr"));
+    unknown.innerHTML=items.length?`<h4>Eşleşmeyen ürün yazımları</h4><p>Bu yazımlar sayımdan düşmedi; ürün eşlemesi tamamlanana kadar burada ayrı görünür.</p><table class="report-product-table"><thead><tr><th>Siparişteki yazım</th><th>Adet</th></tr></thead><tbody>${items.slice(0,100).map(x=>`<tr><td>${escapeReport(x.raw)}</td><td>${x.qty.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"";
   }
   function reportParcels(value) {
     const text=String(value??"").trim();
@@ -353,7 +472,7 @@
   }
   const weekdayNames=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
   function aggregateReport(rows) {
-    const daily=new Map(),dailyParcels=new Map(),people=new Map(),products=new Map(),statuses=new Map(),cities=new Map(),amounts=new Map(),parcels=new Map(),revenue=new Map();
+    const daily=new Map(),dailyParcels=new Map(),people=new Map(),products=new Map(),unmatchedProducts=new Map(),statuses=new Map(),cities=new Map(),amounts=new Map(),parcels=new Map(),revenue=new Map();
     const weekdayOrders=new Map(weekdayNames.map(day=>[day,0])),weekdayParcels=new Map(weekdayNames.map(day=>[day,0])),weekdayRevenue=new Map(weekdayNames.map(day=>[day,0]));
     const add=(map,key,n=1)=>map.set(key,(map.get(key)||0)+n);
     for(const r of rows){
@@ -374,10 +493,13 @@
       add(revenue,person,orderAmount);
       if(weekday)add(weekdayRevenue,weekday,orderAmount);
       if(day)add(amounts,day,orderAmount);
-      const unique=new Set(productNames(r.urun_bilgisi).map(x=>x.trim().replace(/\s+/g," ").toLocaleLowerCase("tr-TR")));
-      for(const product of unique)if(product)add(products,product);
+      for(const row of itemsForOrder(r)){
+        const qty=Math.max(1,Number(row.qty)||1);
+        if(row.item)add(products,row.item.name,qty);
+        else {const key=normalizeProductText(row.raw);if(key){const current=unmatchedProducts.get(key)||{raw:row.raw,qty:0};current.qty+=qty;unmatchedProducts.set(key,current);}}
+      }
     }
-    return {daily,dailyParcels,people,products,statuses,cities,amounts,parcels,revenue,weekdayOrders,weekdayParcels,weekdayRevenue};
+    return {daily,dailyParcels,people,products,unmatchedProducts,statuses,cities,amounts,parcels,revenue,weekdayOrders,weekdayParcels,weekdayRevenue};
   }
   function ensureChartLibrary(){
     if(window.Chart)return Promise.resolve();
@@ -442,7 +564,8 @@
     revenueChart.options.plugins.tooltip={callbacks:{label:context=>"Ciro: "+money(context.parsed.x)}};
     revenueChart.options.scales.x.ticks={callback:money};
     for(const id of ["salesByTel","revenueByPerson"])document.getElementById(id).parentElement.style.height=Math.max(300,data.people.size*56)+"px";
-    make("productChart",data.products,"Ürünü içeren sipariş","bar",true);
+    make("productChart",data.products,"Ürün adedi","bar",true);
+    renderProductSummary(data.products,data.unmatchedProducts);
     make("statusChart",data.statuses,"Sipariş sayısı","doughnut");
     make("cityChart",data.cities,"Sipariş sayısı","bar",true);
     make("amountChart",data.amounts,"Sipariş tutarı (TL)","line");
