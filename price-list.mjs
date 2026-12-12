@@ -12,6 +12,7 @@ export function mountPriceList(db, user, menu, dialog) {
   const trigger = menu.querySelector('button');
   let view = 0;
   const withTimeout = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000))]);
+  const productNumber = id => id == null ? '' : `P${String(id).padStart(3,'0')} · `;
   dialog.addEventListener('close', () => {
     view++;
     body.replaceChildren();
@@ -39,7 +40,7 @@ export function mountPriceList(db, user, menu, dialog) {
     </fieldset>`;
     const details = form.querySelector('details');
     details.open = !row;
-    details.querySelector('summary').textContent = row?.product || 'Yeni ürün';
+    details.querySelector('summary').textContent = row ? `${productNumber(row.id)}${row.product}` : 'Yeni ürün';
     for (const key of ['product','price_min','price_max','note']) {
       form.elements.namedItem(key).value = row?.[key] ?? '';
     }
@@ -82,7 +83,7 @@ export function mountPriceList(db, user, menu, dialog) {
         }
         row = saved;
         delete form.dataset.priceEditor;
-        details.querySelector('summary').textContent = saved.product;
+        details.querySelector('summary').textContent = `${productNumber(saved.id)}${saved.product}`;
         details.open = false;
         status.textContent = 'Kaydedildi.';
       } catch {
