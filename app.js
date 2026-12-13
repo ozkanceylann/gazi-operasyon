@@ -429,8 +429,9 @@ async function loadOrders(reset=false, forceCounts=true, lastPage=false){
     return toast("Gösterilecek başka kayıt yok.");
   }
 
-  markExtras(data);
+  await loadReturnRefundStatuses(data);
   if(request!==listRequest)return;
+  markExtras(data);
   renderTable(data, { append: !reset, hasMore });
   if(lastPage)tbody.querySelector("tr[data-order-id]:last-child")?.scrollIntoView({behavior:"smooth",block:"center"});
   void hydrateExtras(data,()=>tbody.isConnected!==false,tbody);
@@ -1018,12 +1019,118 @@ function returnNoteMarkup(order){
   const note=order.iade_notu?.trim();
   return note ? `<p class="return-note"><strong>İade notu:</strong> ${escapeHtml(note)}</p>` : "";
 }
+const refundBucket = "gazi-return-refunds";
+const refundTypes = {"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png","image/webp":"webp"};
+
+function canRecordReturnRefund(order){
+  return Boolean(order.iade_kodu?.trim() || order.iade_teslim_tarihi);
+}
+
+async function loadReturnRefundStatuses(orders){
+  if(!isGaziAdmin)return;
+  const ids = orders.filter(canRecordReturnRefund).map(order=>order.siparis_no);
+  if(!ids.length)return;
+  const {data,error}=await db.from("gazi_return_refunds").select("siparis_no,refunded_at").in("siparis_no",ids);
+  if(error)return;
+  const dates=new Map(data.map(row=>[row.siparis_no,row.refunded_at]));
+  for(const order of orders)order.return_refunded_at=dates.get(order.siparis_no);
+}
+
+function returnRefundAction(order){
+  if(!isGaziAdmin || !canRecordReturnRefund(order))return "";
+  const recorded=order.return_refunded_at;
+  return `<div class="return-action-buttons">${recorded?'<strong>Para iadesi yapıldı</strong>':""}<button class="btn-return-label" type="button" onclick="event.stopPropagation();openReturnRefund(${Number(order.siparis_no)})">${recorded?"Dekontu Gör":"Dekont Gir"}</button></div>`;
+}
+
+window.openReturnRefund=async function(id){
+  if(!isGaziAdmin || !Number.isSafeInteger(id) || id<1 || document.getElementById("returnRefundDialog"))return;
+  const wrap=document.createElement("div");
+  wrap.id="returnRefundDialog";
+  wrap.className="alert-backdrop";
+  wrap.innerHTML=`<form class="alert-card" role="dialog" aria-modal="true" aria-labelledby="returnRefundTitle">
+    <div class="alert-title" id="returnRefundTitle">Para İadesi · #${id}</div>
+    <div data-refund-body><p>İade kaydı yükleniyor…</p></div>
+    <p data-refund-status role="status"></p>
+    <div class="alert-actions"><button class="btn-ghost" type="button" data-refund-close>Kapat</button>
+    <button class="btn-brand" type="submit" hidden>Para İadesi Yapılmıştır</button></div>
+  </form>`;
+  document.getElementById("alertRoot").appendChild(wrap);
+  const form=wrap.querySelector("form");
+  const body=form.querySelector("[data-refund-body]");
+  const status=form.querySelector("[data-refund-status]");
+  const close=form.querySelector("[data-refund-close]");
+  const submit=form.querySelector('[type="submit"]');
+  const originalFocus=document.activeElement;
+  const dismiss=()=>{wrap.remove();originalFocus?.focus();};
+  close.onclick=dismiss;
+  close.focus();
+  wrap.addEventListener("keydown",event=>{if(event.key==="Escape" && !close.disabled){event.preventDefault();dismiss();}});
+
+  const storage=db.storage.from(refundBucket);
+  const {data:record,error:loadError}=await db.from("gazi_return_refunds")
+    .select("object_path,refunded_at").eq("siparis_no",id).maybeSingle();
+  if(!wrap.isConnected)return;
+  if(loadError){body.textContent="Para iadesi okunamadı. Kapatıp yeniden deneyin.";return;}
+  if(record){
+    body.innerHTML=`<p><strong>Para iadesi yapıldı.</strong> ${escapeHtml(formatDateTimeTR(record.refunded_at))}</p>`;
+    const {data,error}=await storage.createSignedUrl(record.object_path,120);
+    if(!wrap.isConnected)return;
+    if(error){status.textContent="Dekont açılamadı. Kapatıp yeniden deneyin.";return;}
+    const link=document.createElement("a");
+    link.className="btn-return-label";
+    link.href=data.signedUrl;
+    link.target="_blank";
+    link.rel="noopener noreferrer";
+    link.textContent="Dekontu Aç";
+    body.append(link);
+    return;
+  }
+
+  body.innerHTML=`<p>Para iadesi yapıldıktan sonra dekontu yükleyin.</p>
+    <p><label>İade dekontu <input type="file" name="refundReceipt" required accept="application/pdf,image/jpeg,image/png,image/webp"></label></p>
+    <p><label><input type="checkbox" required> Müşteri başka ürün istemiyor ve para iadesi yapıldı.</label></p>`;
+  const fileInput=form.elements.namedItem("refundReceipt");
+  let path=null;
+  fileInput.onchange=()=>{path=null;};
+  submit.hidden=false;
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    if(submit.disabled)return;
+    const file=fileInput.files[0];
+    const extension=refundTypes[file?.type];
+    if(!extension || !file.size || file.size>10*1024*1024){
+      status.textContent="PDF, JPG, PNG veya WEBP biçiminde en fazla 10 MB bir dekont seçin.";
+      return;
+    }
+    path??=`${id}/${crypto.randomUUID()}.${extension}`;
+    submit.disabled=close.disabled=fileInput.disabled=true;
+    status.textContent="Dekont kaydediliyor…";
+    try{
+      const {error:uploadError}=await storage.upload(path,file,{contentType:file.type,upsert:false});
+      // A retried upload may already exist if the connection dropped after it was received.
+      const {error}=await db.rpc("gazi_record_return_refund",{p_id:id,p_object_path:path});
+      if(error){
+        if(error.code==="23505")throw new Error(error.message);
+        throw new Error(uploadError?"Dekont kaydedilemedi. Aynı dosyayla yeniden deneyin.":error.message);
+      }
+      dismiss();
+      toast("Para iadesi ve dekont kaydedildi.");
+      if(selectedOrder?.siparis_no===id && document.getElementById("orderModal").style.display==="flex")void openOrder(id);
+      void loadOrders(true,false);
+    }catch(error){
+      status.textContent=error.message||"Para iadesi kaydedilemedi.";
+    }finally{
+      submit.disabled=close.disabled=fileInput.disabled=false;
+    }
+  };
+};
+
 function returnOrderActions(order){
   const url=returnLabelUrl(order.iade_etiket_url);
-  if(url)return `<div class="return-actions"><div class="return-action-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">İade Fişini Aç</a></div><span class="return-code">${escapeHtml(order.iade_kodu)}</span>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<span class="return-code">İade talebi: ${Number(order.iade_parca_adet)} paket</span>`:""}${returnNoteMarkup(order)}</div>`;
+  if(url)return `<div class="return-actions"><div class="return-action-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">İade Fişini Aç</a></div><span class="return-code">${escapeHtml(order.iade_kodu)}</span>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<span class="return-code">İade talebi: ${Number(order.iade_parca_adet)} paket</span>`:""}${returnNoteMarkup(order)}${returnRefundAction(order)}</div>`;
   if(currentTab==="tamamlandi" && (order.isDelivered===true||Number(order.shipmentStatusCode)===5))
     return `<button class="btn-return-label btn-return-label-create" type="button" onclick="event.stopPropagation(); createReturnLabel(${Number(order.siparis_no)}, this)">İADE Etiketi Oluştur</button>`;
-  return `<span class="cargo-checked">Geri dönüş kargosu</span>`;
+  return `<span class="cargo-checked">Geri dönüş kargosu</span>${returnRefundAction(order)}`;
 }
 function orderReturnQuery(query,isReturn){
   return isReturn ? query.order("iade_tamamlandi",{ascending:true}).order("iade_teslim_tarihi",{ascending:false,nullsFirst:false}).order("iade_tarihi",{ascending:false,nullsFirst:false}) : query;
@@ -1037,8 +1144,8 @@ function renderReturnMovements(order){
 }
 function renderReturnDetail(order){
   const url=returnLabelUrl(order.iade_etiket_url);
-  if(!url)return "";
-  return `<div class="detail-group return-detail"><div class="detail-title">İade Fişi</div><p>İade kodu: <strong>${escapeHtml(order.iade_kodu)}</strong></p>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<p>Sistemde kayıtlı iade talebi: <strong>${Number(order.iade_parca_adet)} paket</strong></p>`:""}<p>${escapeHtml(returnStage(order))} · ${escapeHtml(formatDateTimeTR(order.iade_tarihi))}</p>${returnNoteMarkup(order)}<div class="return-action-buttons return-detail-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer">İade Fişini Aç</a>${returnCancelButton(order)}<button type="button" class="btn-return-label" data-return-url="${escapeHtml(url)}" onclick="copyReturnDetailLink(this)">Fiş Linkini Kopyala</button></div></div>`;
+  if(!url)return returnRefundAction(order);
+  return `<div class="detail-group return-detail"><div class="detail-title">İade Fişi</div><p>İade kodu: <strong>${escapeHtml(order.iade_kodu)}</strong></p>${order.iade_parca_adet!=null&&Number.isSafeInteger(Number(order.iade_parca_adet))?`<p>Sistemde kayıtlı iade talebi: <strong>${Number(order.iade_parca_adet)} paket</strong></p>`:""}<p>${escapeHtml(returnStage(order))} · ${escapeHtml(formatDateTimeTR(order.iade_tarihi))}</p>${returnNoteMarkup(order)}<div class="return-action-buttons return-detail-buttons"><a class="btn-return-label" href="${escapeHtml(returnImageUrl(order.iade_kodu,url))}" data-return-image-preview target="_blank" rel="noopener noreferrer">İade Fişini Aç</a>${returnCancelButton(order)}<button type="button" class="btn-return-label" data-return-url="${escapeHtml(url)}" onclick="copyReturnDetailLink(this)">Fiş Linkini Kopyala</button></div>${returnRefundAction(order)}</div>`;
 }
 window.copyReturnDetailLink=async function(button){
   const url=returnLabelUrl(button.dataset.returnUrl);
@@ -1745,6 +1852,8 @@ async function openOrder(id,{missingQueue=false}={}){
     if(Number.isSafeInteger(Number(mergedInto))&&Number(mergedInto)>0&&Number(mergedInto)!==Number(id))return openOrder(Number(mergedInto));
     return toast("Bu sipariş arşivlendi.");
   }
+  await loadReturnRefundStatuses([data]);
+  if(request!==detailLoadRequest)return;
   markExtras([data],['history','noteDetail']);
   const modal = document.getElementById("orderModal");
   const resetScroll = selectedOrder?.siparis_no !== data.siparis_no || modal.style.display !== "flex";
@@ -3053,6 +3162,8 @@ async function searchOrders(scope = "all", append=false) {
     if (error) throw error;
     renderTableHeader();
     const matches = data || [];
+    await loadReturnRefundStatuses(matches);
+    if(request!==listRequest)return;
     markExtras(matches);
     const hasMore=typeof count==="number"?count>currentPage*PAGE_SIZE:matches.length===PAGE_SIZE;
     renderTable(matches, { append, hasMore });
