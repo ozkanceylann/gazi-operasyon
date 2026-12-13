@@ -572,6 +572,30 @@
     revenueChart.options.scales.x.ticks={callback:money};
     for(const id of ["salesByTel","revenueByPerson"])document.getElementById(id).parentElement.style.height=Math.max(300,data.people.size*56)+"px";
     make("productChart",data.products,"Ürün adedi","bar",true);
+    const productChart=chartSpecs.get("productChart");
+    productChart.options.scales.x.ticks={precision:0};
+    productChart.plugins=[{
+      id:"productUnitLabels",
+      afterDatasetsDraw(chart){
+        const {ctx,width}=chart;
+        ctx.save();
+        ctx.font="bold 12px system-ui, sans-serif";
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+        chart.getDatasetMeta(0).data.forEach((bar,i)=>{
+          const label=chart.data.datasets[0].data[i].toLocaleString("tr-TR");
+          const w=Math.ceil(ctx.measureText(label).width)+10;
+          const inside=bar.x-bar.base>=w+8;
+          const left=Math.min(width-w-2,inside?bar.x-w-4:bar.x+3);
+          const height=Math.min(17,bar.height);
+          ctx.fillStyle="rgba(255,255,255,.94)";
+          ctx.fillRect(left,bar.y-height/2,w,height);
+          ctx.fillStyle="#193c30";
+          ctx.fillText(label,left+w/2,bar.y+0.5);
+        });
+        ctx.restore();
+      }
+    }];
     renderProductSummary(data.products,data.unmatchedProducts);
     make("statusChart",data.statuses,"Sipariş sayısı","doughnut");
     make("cityChart",data.cities,"Sipariş sayısı","bar",true);
