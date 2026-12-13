@@ -352,7 +352,7 @@
     const text=String(value??"").trim();
     if(!values&&text){try{const parsed=JSON.parse(text);if(Array.isArray(parsed))values=parsed.map(String);}catch{}}
     if(!values)values=text?[text]:[];
-    return values.flatMap(line=>String(line).replace(/(?<=\S)\s+(?=\d+(?:[.,]\d+)?\s*kg\b)/gi,"\n").split(/\n|;|\s+\+\s+/).map(x=>x.trim()).filter(Boolean));
+    return values.flatMap(line=>String(line).replace(/(?<=\S)(?<!\b\d+\s*(?:adet|parça|parca|kova|bidon|paket|x|×))\s+(?=\d+(?:[.,]\d+)?\s*kg\b)/gi,"\n").split(/\n|;|\s+\+\s+/).map(x=>x.trim()).filter(Boolean));
   }
   const reportProduct=(code,name)=>({code,name});
   const productMarker=/(?:(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)?\s*)?(3\s*(?:lu|li)\s*(?:zeytin\s*)?paket(?:i)?|tursu\s*(?:paket(?:i)?)?|tanisma\s*paket(?:i)?|cekirdeksiz\s+uzum|kuru\s+uzum|sari\s+uzum|uzum|az\s*tuzlu|tuzsuz|hip(?:er|per)|eko|eco|biber\s+salcasi|domat\s+kirma|d\s+kirma|kirma|biberli|izgara|portakalli|limonlu|yaban\s+mersinli|pancarli|koy\s+kirma|uslu(?:\s+pembe)?\s+cizik|pembe\s+cizik|edremit\s+cizik|kokteyl|yesil|jumbo|mega\s+duble|duble|iri\s+teneke|kuru\s+sele|kalamata|zeytin\s+ezmesi|recel\s+paket(?:i)?|ceviz|badem|domates\s+salcasi|salca|gun\s+kurusu|kayisi|incir|yaprak)/gi;
@@ -432,7 +432,7 @@
     return after?Math.max(1,Number(after[1])||1):1;
   }
   function leadingQuantity(line){
-    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parca|kova|bidon|paket)\s+/i);
+    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parça|parca|kova|bidon|paket|x|×)\s+/i);
     if(m)return Math.max(1,Number(m[1])||1);
     const simple=String(line).match(/^\s*(\d+)\s+(?=(?:eko|eco|hiper|hipper|biberli|kirma)\b)/i);
     return simple?Math.max(1,Number(simple[1])||1):1;
@@ -441,14 +441,16 @@
     const items=[];
     for(const rawLine of productLines(order.urun_bilgisi)){
       const line=rawLine.replace(/^[\[\]"']+|[\[\]"']+$/g,"").trim();
-      const markers=[...line.matchAll(productMarker)];productMarker.lastIndex=0;
+      // 230/260 gibi kalibreler ürün adedi değildir. Konumları koru.
+      const quantityLine=line.replace(/\b\d{3}\s*[/–-]\s*\d{3}\b|\b(?:201|230|260|290|320|350|380)\b(?!\s*(?:adet|parça|parca|kova|bidon|paket|x|×))/gi,token=>" ".repeat(token.length));
+      const markers=[...quantityLine.matchAll(productMarker)];productMarker.lastIndex=0;
       if(markers.length>1&&markers.every(m=>normalizeProductText(m[2]).includes("uzum"))){items.push({item:reportProduct("R002","Üzüm"),qty:leadingQuantity(line),raw:line});continue;}
       if(markers.length>1){
-        for(const m of markers){const item=markerProduct(m[2],line);if(item)items.push({item,qty:explicitQuantity(line,m.index,m)});}
+        for(const m of markers){const item=markerProduct(m[2],line);if(item)items.push({item,qty:explicitQuantity(quantityLine,m.index,m)});}
         continue;
       }
       const item=classifyProductLine(line);
-      if(item){const m=markers[0];items.push({item,qty:m?explicitQuantity(line,m.index,m):leadingQuantity(line),raw:line});}
+      if(item){const m=markers[0];items.push({item,qty:Math.max(leadingQuantity(quantityLine),m?explicitQuantity(quantityLine,m.index,m):1),raw:line});}
       else if(line)items.push({item:null,qty:leadingQuantity(line),raw:line});
     }
     const ambiguous=items.filter(x=>x.item?.code==="R011");
