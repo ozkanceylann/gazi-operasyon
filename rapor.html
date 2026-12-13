@@ -49,7 +49,8 @@
     .orders-page .orders-table #weekdaySummary tr:nth-child(even) { background:var(--ui-card); }
     .orders-page .orders-table #weekdaySummary td { color:var(--ui-ink); background:transparent; border-color:var(--ui-line); }
     .report-product-summary,.report-unmatched-summary{margin-top:18px;overflow-x:auto}
-    .report-product-summary h4,.report-unmatched-summary h4{margin:0 0 8px;color:var(--ui-ink);font-size:14px}
+    .report-product-summary>summary,.report-unmatched-summary>summary{cursor:pointer;padding:12px 0;border-top:1px solid var(--ui-line);color:var(--ui-ink);font-size:14px;font-weight:700}
+    .report-unmatched-summary{margin-top:4px}
     .report-product-table{width:100%;border-collapse:collapse;font-size:13px}
     .report-product-table th,.report-product-table td{padding:8px;text-align:left;border-bottom:1px solid var(--ui-line);color:var(--ui-ink)}
     .report-product-table th:last-child,.report-product-table td:last-child{text-align:right;white-space:nowrap}
@@ -143,7 +144,7 @@
       <div class="table-wrapper"><table class="orders-table"><thead><tr><th>Gün</th><th>Sipariş</th><th>Parça</th><th>Ciro (TL)</th></tr></thead><tbody id="weekdaySummary"></tbody></table></div>
     </section>
     <section class="report-extra-grid" aria-label="Ek satış raporları">
-      <article class="report-chart-card"><h3>En çok satılan ürünler</h3><p>İptal dışındaki kayıtlarda standart ürün gruplarına göre toplam ürün adedi. Farklı 3’lü paket içerikleri tek ürün sayılır.</p><div class="report-chart-area"><canvas id="productChart" aria-label="En çok satılan ürün adedi" role="img"></canvas></div><div id="productSummary" class="report-product-summary"></div><div id="unmatchedProductSummary" class="report-unmatched-summary"></div></article>
+      <article class="report-chart-card"><h3>En çok satılan ürünler</h3><p>İptal dışındaki kayıtlarda standart ürün gruplarına göre toplam ürün adedi. Farklı 3’lü paket içerikleri tek ürün sayılır.</p><div class="report-chart-area"><canvas id="productChart" aria-label="En çok satılan ürün adedi" role="img"></canvas></div><details class="report-product-summary"><summary>Standart ürün toplamları</summary><div id="productSummary"></div></details><details class="report-unmatched-summary" hidden><summary>Eşleşmeyen ürün yazımları</summary><div id="unmatchedProductSummary"></div></details></article>
       <article class="report-chart-card"><h3>Sipariş durumları</h3><p>Seçili dönemin durum dağılımı.</p><div class="report-chart-area"><canvas id="statusChart" aria-label="Sipariş durumları" role="img"></canvas></div></article>
       <article class="report-chart-card"><h3>En çok sipariş gelen şehirler</h3><p>İlk 10 şehir · sipariş sayısı.</p><div class="report-chart-area"><canvas id="cityChart" aria-label="Şehirlere göre siparişler" role="img"></canvas></div></article>
       <article class="report-chart-card"><h3>Günlük sipariş tutarı</h3><p>İptal dışındaki sipariş tutarları; tahsilat bilgisi değildir.</p><div class="report-chart-area"><canvas id="amountChart" aria-label="Günlük sipariş tutarı" role="img"></canvas></div></article>
@@ -464,9 +465,10 @@
   }
   function renderProductSummary(products,unmatched){
     const table=document.getElementById("productSummary"),rows=[...products].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"tr"));
-    table.innerHTML=rows.length?`<h4>Standart ürün toplamları</h4><table class="report-product-table"><thead><tr><th>Ürün</th><th>Adet</th></tr></thead><tbody>${rows.map(([name,count])=>`<tr><td>${escapeReport(name)}</td><td>${count.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"<p>Ürün eşleşmesi yok.</p>";
+    table.innerHTML=rows.length?`<table class="report-product-table"><thead><tr><th>Ürün</th><th>Adet</th></tr></thead><tbody>${rows.map(([name,count])=>`<tr><td>${escapeReport(name)}</td><td>${count.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"<p>Ürün eşleşmesi yok.</p>";
     const unknown=document.getElementById("unmatchedProductSummary"),items=[...unmatched.values()].sort((a,b)=>b.qty-a.qty||a.raw.localeCompare(b.raw,"tr"));
-    unknown.innerHTML=items.length?`<h4>Eşleşmeyen ürün yazımları</h4><p>Bu yazımlar sayımdan düşmedi; ürün eşlemesi tamamlanana kadar burada ayrı görünür.</p><table class="report-product-table"><thead><tr><th>Siparişteki yazım</th><th>Adet</th></tr></thead><tbody>${items.slice(0,100).map(x=>`<tr><td>${escapeReport(x.raw)}</td><td>${x.qty.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"";
+    unknown.parentElement.hidden=!items.length;
+    unknown.innerHTML=items.length?`<p>Bu yazımlar sayımdan düşmedi; ürün eşlemesi tamamlanana kadar burada ayrı görünür.</p><table class="report-product-table"><thead><tr><th>Siparişteki yazım</th><th>Adet</th></tr></thead><tbody>${items.slice(0,100).map(x=>`<tr><td>${escapeReport(x.raw)}</td><td>${x.qty.toLocaleString("tr-TR")}</td></tr>`).join("")}</tbody></table>`:"";
   }
   function reportParcels(value) {
     const text=String(value??"").trim();
