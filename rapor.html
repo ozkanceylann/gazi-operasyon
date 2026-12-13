@@ -356,10 +356,12 @@
     return values.flatMap(line=>String(line).replace(/(?<=\S)(?<!\b\d+\s*(?:adet|parça|parca|kova|bidon|paket|x|×))\s+(?=\d+(?:[.,]\d+)?\s*kg\b)/gi,"\n").split(/\n|;|\s+\+\s+/).map(x=>x.trim()).filter(Boolean));
   }
   const reportProduct=(code,name)=>({code,name});
-  const productMarker=/(?:(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)?\s*)?(3\s*(?:lu|li)\s*(?:zeytin\s*)?paket(?:i)?|tursu\s*(?:paket(?:i)?)?|tanisma\s*paket(?:i)?|cekirdeksiz\s+uzum|kuru\s+uzum|sari\s+uzum|uzum|az\s*tuzlu|tuzsuz|hip(?:er|per)|eko|eco|biber\s+salcasi|domat\s+kirma|d\s+kirma|kirma|biberli|izgara|portakalli|limonlu|yaban\s+mersinli|pancarli|koy\s+kirma|uslu(?:\s+pembe)?\s+cizik|pembe\s+cizik|edremit\s+cizik|kokteyl|yesil|jumbo|mega\s+duble|duble|iri\s+teneke|kuru\s+sele|kalamata|zeytin\s+ezmesi|recel\s+paket(?:i)?|ceviz|badem|domates\s+salcasi|salca|gun\s+kurusu|kayisi|incir|yaprak)/gi;
+  const productMarker=/(?:(\d+)\s*(?:adet|parca|kova|bidon|paket|x|×)?\s*)?(zeyt[iİı]n\s*ya[ğg][ıi]?(?:numune)?(?![a-zçğıöşü])|\bya[ğg][ıi]?(?![a-zçğıöşü])|3\s*(?:lu|li)\s*(?:zeytin\s*)?paket(?:i)?|tursu\s*(?:paket(?:i)?)?|tanisma\s*paket(?:i)?|cekirdeksiz\s+uzum|kuru\s+uzum|sari\s+uzum|uzum|az\s*tuzlu|tuzsuz|hip(?:er|per)|eko|eco|biber\s+salcasi|domat\s+kirma|d\s+kirma|kirma|biberli|izgara|portakalli|limonlu|yaban\s+mersinli|pancarli|koy\s+kirma|uslu(?:\s+pembe)?\s+cizik|pembe\s+cizik|edremit\s+cizik|kokteyl|yesil|jumbo|mega\s+duble|duble|iri\s+teneke|kuru\s+sele|kalamata|zeytin\s+ezmesi|recel\s+paket(?:i)?|ceviz|badem|domates\s+salcasi|salca|gun\s+kurusu|kayisi|incir|yaprak)/gi;
+  const oliveOil=()=>reportProduct("R012","Zeytinyağı");
   function markerProduct(term,line){
     const t=normalizeProductText(term),n=normalizeProductText(line);
     if(/^3\s*(?:lu|li)/.test(t))return reportProduct("P031","3’lü Zeytin Paketi");
+    if(/^(?:zeytin\s*)?yagi?(?:numune)?$/.test(t))return oliveOil();
     if(t.includes("tanisma"))return reportProduct("P032","Tanışma Paketi");
     if(t.includes("tursu"))return reportProduct("R003","Turşu Paketi");
     if(t.includes("uzum"))return reportProduct("R002","Üzüm");
@@ -391,6 +393,7 @@
     if(/3\s*(?:lu|li)\s*(?:zeytin\s*)?paket/.test(n))return reportProduct("P031","3’lü Zeytin Paketi");
     if(n.includes("tanisma paket"))return reportProduct("P032","Tanışma Paketi");
     if(n.includes("tursu"))return reportProduct("R003","Turşu Paketi");
+    if(/\b(?:zeytin\s*)?yagi?(?:numune)?\b|\b(?:soguk sikim|sizma)\b/.test(n))return oliveOil();
     if(n.includes("uzum"))return reportProduct("R002","Üzüm");
     if(n.includes("az tuzlu"))return reportProduct("P027","Az Tuzlu");
     if(n.includes("tuzsuz"))return reportProduct("R004","Tuzsuz Siyah Zeytin");
@@ -433,7 +436,7 @@
     return after?Math.max(1,Number(after[1])||1):1;
   }
   function leadingQuantity(line){
-    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parça|parca|kova|bidon|paket|x|×)\s+/i);
+    const m=String(line).match(/^\s*(\d+)\s*(?:adet|parça|parca|kova|bidon|paket|teneke|x|×)\s+/i);
     if(m)return Math.max(1,Number(m[1])||1);
     const simple=String(line).match(/^\s*(\d+)\s+(?=(?:eko|eco|hiper|hipper|biberli|kirma)\b)/i);
     return simple?Math.max(1,Number(simple[1])||1):1;
