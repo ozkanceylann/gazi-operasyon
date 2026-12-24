@@ -218,6 +218,33 @@
 
 
 
+    <section id="manualReturns" hidden aria-label="Manuel İadeler">
+      <button type="button" class="btn-primary" data-open>Manuel İade Fişi Oluştur</button>
+      <details class="detail-group">
+        <summary>Manuel İadeler</summary>
+        <p data-list-status role="status"></p>
+        <ul data-records></ul>
+        <button type="button" class="btn-secondary" data-more hidden>Daha fazla göster</button>
+      </details>
+    </section>
+    <dialog class="operation-dialog" id="manualReturnDialog" aria-labelledby="manualReturnTitle">
+      <form method="dialog"><button type="submit" data-close>Kapat</button></form>
+      <h2 id="manualReturnTitle">Manuel İade Fişi</h2>
+      <form data-create>
+        <fieldset>
+          <p><label>Gönderici adı <input name="name" required maxlength="100" autocomplete="off"></label></p>
+          <p><label>Gönderici telefonu <input name="phone" type="tel" required maxlength="24" placeholder="05XX XXX XX XX"></label></p>
+          <p><label>İl <select name="city" required><option value="">İl seçin</option></select></label>
+          <label>İlçe <select name="district" required disabled><option value="">İlçe seçin</option></select></label></p>
+          <p><label>Adres <input name="address" required maxlength="200"></label></p>
+          <p><label>Paket KG <input name="weights" required maxlength="800" placeholder="5+10" aria-describedby="manualWeightHelp"></label><br>
+          <small id="manualWeightHelp">Her paketin kilosunu + ile ayırın.</small></p>
+          <p><label>Açıklama <textarea name="note" required maxlength="500" rows="3"></textarea></label></p>
+          <button class="btn-brand" type="submit">DHL İade Fişi Oluştur</button>
+        </fieldset>
+      </form>
+      <p data-feedback role="status"></p>
+    </dialog>
     <section id="cargoTools" class="cargo-tools" hidden aria-label="Kargo işlemleri">
       <div class="cargo-tool-buttons">
         <button id="refreshCargoBtn" class="btn-primary" type="button" onclick="refreshCargoMovements()" aria-label="Kargo Hareketlerini Güncelle" title="Kargo Hareketlerini Güncelle">Hareketleri Güncelle</button>
@@ -344,7 +371,7 @@ document.getElementById("orderModal").addEventListener("click", function(e){
   <script type="module">
     try {
       await window.waitConfig();
-      await import("./app.js?v=20261214-return-refunds");
+      await import("./app.js?v=20261224-manual-returns");
       document.getElementById("brandLogo").src = CONFIG.logo;
       const brandTitle = document.getElementById("brandTitle");
       const brandName = document.createElement("span");
