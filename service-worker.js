@@ -1,7 +1,7 @@
 // ================================
 // 🔥 VERSION = DEPLOY TARİHİ
 // ================================
-const VERSION = "20261214-return-refunds";
+const VERSION = "20261224-manual-returns";
 const CACHE_NAME = `siparis-app-${VERSION}`;
 
 // Cache edilecek dosyalar
@@ -15,6 +15,7 @@ const ASSETS = [
   "/theme.css",
   "/operations-layout.css",
   "/app.js",
+  "/manual-returns.mjs",
   "/price-list.mjs",
   "/bulk-labels.js",
   "/cargo-pdf-text.js",
