@@ -39,6 +39,7 @@ const WH_SEHIR_ILCE = CONFIG.webhooks.sehir_ilce;
    GLOBAL STATE
 ============================================================ */
 let currentTab = "bekleyen";
+let showManualReturns = () => {};
 let cargoFilter = "all";
 let cargoFilterGlobal = false;
 let operationFilter = "";
@@ -3206,6 +3207,7 @@ function setTab(tab, operation="", forceCounts=false){
   document.getElementById("searchInput").value = "";
   document.getElementById("tabSearchInput").value = "";
   currentTab = tab;
+  showManualReturns(tab === "iade");
   cargoFilterGlobal = false;
   cargoFilter = tab === "kargolandi" ? "created" : "all";
   document.querySelectorAll(".menu li:not(.menu-more)").forEach(li=>li.classList.remove("active"));
@@ -3421,6 +3423,15 @@ const requestedTab = new URLSearchParams(location.search).get("tab");
 if (requestedTab === "hazirlandi") currentTab = "bekleyen";
 else if (["bekleyen","kargolandi","tamamlandi","iade","sorunlu","iptal","web"].includes(requestedTab)) currentTab = requestedTab;
 document.querySelectorAll(".menu li:not(.menu-more)").forEach(item => item.classList.toggle("active", item.id === "tab_" + currentTab));
+if (document.getElementById("manualReturns")) {
+  import("./manual-returns.mjs?v=20261224").then(({mountManualReturns}) => {
+    showManualReturns = mountManualReturns({
+      db, supabaseUrl:SUPABASE_URL, apiKey:SUPABASE_KEY, user:sessionUser,
+      loadCities, loadDistricts, renderOptions, labelUrl:returnLabelUrl,
+    });
+    showManualReturns(currentTab === "iade");
+  }).catch(error => console.error("Manuel iadeler yüklenemedi:", error));
+}
 
 
 
