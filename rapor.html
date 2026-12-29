@@ -301,7 +301,8 @@
           const next = new Date(e+"T12:00:00"); next.setDate(next.getDate()+1);
           q=q.lt("tarih",formatDate(next));
         }
-        if(st==="Tamamlandı") q=q.or("shipmentStatusCode.eq.5,isDelivered.eq.true");
+        if(st==="Hazırlandı") q=q.or("kargo_durumu.eq.Hazırlandı,and(kargo_durumu.eq.Kargolandı,or(isDelivered.is.null,isDelivered.eq.false),or(shipmentStatusCode.is.null,shipmentStatusCode.eq.1),or(shipmentStatus.is.null,shipmentStatus.eq.,shipmentStatus.eq.Gönderi_Hazırlandı,shipmentStatus.eq.Gönderi Hazırlandı,shipmentStatus.eq.DHL sipariş kaydı oluşturuldu; barkod bekleniyor))");
+        else if(st==="Tamamlandı") q=q.or("shipmentStatusCode.eq.5,isDelivered.eq.true");
         else if(st==="Sorunlu") q=q.in("shipmentStatusCode",[6,7]).eq("isDelivered",false);
         else if(st==="Geri geliyor") q=q.or("shipmentStatusCode.eq.7,and(shipmentStatusCode.is.null,or(shipmentStatus.eq.Geri_Geliyor,shipmentStatus.eq.Geri Geliyor))");
         else if(st) q=q.eq("kargo_durumu",st);
