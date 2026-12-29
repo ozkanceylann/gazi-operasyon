@@ -75,7 +75,6 @@
 
     <ul class="menu">
       <li onclick="window.location='index.html?tab=bekleyen'">Bekleyen</li>
-      <li onclick="window.location='index.html?tab=hazirlandi'">Hazırlandı</li>
       <li onclick="window.location='index.html?tab=kargolandi'">Kargolandı</li>
       <li onclick="window.location='index.html?tab=tamamlandi'">Tamamlananlar</li>
       <li onclick="window.location='index.html?tab=sorunlu'">Sorunlu</li>
@@ -99,7 +98,7 @@
       <select id="statusSel">
         <option value="">Hepsi</option>
         <option>Bekliyor</option>
-        <option>Hazırlandı</option>
+        <option value="Hazırlandı">Hazırlandı (DHL alımı bekleyenler dahil)</option>
         <option>Kargolandı</option>
         <option>Tamamlandı</option>
         <option>Sorunlu</option>
@@ -200,6 +199,7 @@
   const takerNames = new Map();
   let reportRequest = 0;
   let lastRows=[];
+  let lastReportStatus="";
 
 
   function phoneKey(value) {
@@ -291,7 +291,9 @@
     try {
       const rows = [], size = 500;
       for (let offset = 0;;offset += size) {
-        const statusBaseFilter = st
+        const statusBaseFilter = st === "Hazırlandı"
+          ? "kargo_durumu.eq.Hazırlandı,and(kargo_durumu.eq.Kargolandı,or(isDelivered.is.null,isDelivered.eq.false),or(shipmentStatusCode.is.null,shipmentStatusCode.eq.1),or(shipmentStatus.is.null,shipmentStatus.eq.,shipmentStatus.eq.Gönderi_Hazırlandı,shipmentStatus.eq.Gönderi Hazırlandı,shipmentStatus.eq.DHL sipariş kaydı oluşturuldu; barkod bekleniyor))"
+          : st
           ? "kargo_durumu.is.null,kargo_durumu.neq.Silindi"
           : "kargo_durumu.is.null,and(kargo_durumu.neq.Silindi,kargo_durumu.neq.İptal)";
         let q = db.from(TABLE).select("siparis_no,ad_soyad,toplam_tutar,kargo_durumu,tarih,siparis_alan,siparis_tel,kargo_adet,urun_bilgisi,sehir,shipmentStatusCode,isDelivered")
@@ -301,11 +303,10 @@
           const next = new Date(e+"T12:00:00"); next.setDate(next.getDate()+1);
           q=q.lt("tarih",formatDate(next));
         }
-        if(st==="Hazırlandı") q=q.or("kargo_durumu.eq.Hazırlandı,and(kargo_durumu.eq.Kargolandı,or(isDelivered.is.null,isDelivered.eq.false),or(shipmentStatusCode.is.null,shipmentStatusCode.eq.1),or(shipmentStatus.is.null,shipmentStatus.eq.,shipmentStatus.eq.Gönderi_Hazırlandı,shipmentStatus.eq.Gönderi Hazırlandı,shipmentStatus.eq.DHL sipariş kaydı oluşturuldu; barkod bekleniyor))");
-        else if(st==="Tamamlandı") q=q.or("shipmentStatusCode.eq.5,isDelivered.eq.true");
+        if(st==="Tamamlandı") q=q.or("shipmentStatusCode.eq.5,isDelivered.eq.true");
         else if(st==="Sorunlu") q=q.in("shipmentStatusCode",[6,7]).eq("isDelivered",false);
         else if(st==="Geri geliyor") q=q.or("shipmentStatusCode.eq.7,and(shipmentStatusCode.is.null,or(shipmentStatus.eq.Geri_Geliyor,shipmentStatus.eq.Geri Geliyor))");
-        else if(st) q=q.eq("kargo_durumu",st);
+        else if(st && st!=="Hazırlandı") q=q.eq("kargo_durumu",st);
         const {data,error}=await q.order("tarih",{ascending:false}).order("siparis_no",{ascending:false}).range(offset,offset+size-1);
         if(request!==reportRequest)return;
         if(error)throw error;
@@ -314,7 +315,7 @@
       }
       await takerLoad;
       if(request!==reportRequest)return;
-      lastRows=rows; tableLimit=50; renderReport(rows);
+      lastRows=rows; lastReportStatus=st; tableLimit=50; renderReport(rows);
       status.textContent=rows.length+" sipariş · Müşteri adına tıklayarak ayrıntıları açın.";
     } catch(error) { if(request!==reportRequest)return; console.error(error); status.textContent="Rapor yüklenemedi. Yeniden deneyin."; }
   }
@@ -324,13 +325,19 @@
         TABLO + ÖZET + GRAFİK
   ============================== */
 
+  function reportRowStatus(row){
+    return lastReportStatus==="Hazırlandı" && row.kargo_durumu==="Kargolandı"
+      ? "DHL alımı bekliyor"
+      : row.kargo_durumu;
+  }
+
   function renderReportTable(){
     const table=document.getElementById("reportTable");
     const visible=lastRows.slice(0,tableLimit);
     table.innerHTML=visible.length ? visible.map(r=>`<tr>
       <td>${Number(r.siparis_no)}</td>
       <td><button class="report-customer" data-order="${Number(r.siparis_no)}">${escapeReport(r.ad_soyad)}</button></td>
-      <td>${escapeReport(r.toplam_tutar)} TL</td><td>${escapeReport(r.kargo_durumu)}</td>
+      <td>${escapeReport(r.toplam_tutar)} TL</td><td>${escapeReport(reportRowStatus(r))}</td>
       <td>${escapeReport((r.tarih||"").substring(0,10))}</td><td>${escapeReport(takerLabel(r))}</td>
     </tr>`).join("") : '<tr><td colspan="6">Kayıt yok</td></tr>';
     document.getElementById("reportMore").hidden=lastRows.length<=tableLimit;
@@ -618,7 +625,7 @@
 
     const rows = lastRows.map(r=>[
       r.siparis_no, r.ad_soyad, reportParcels(r.kargo_adet), r.toplam_tutar,
-      r.kargo_durumu, (r.tarih||"").substring(0,19),
+      reportRowStatus(r), (r.tarih||"").substring(0,19),
       takerLabel(r)
     ]);
 
