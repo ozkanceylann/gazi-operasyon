@@ -295,7 +295,7 @@
           ? "kargo_durumu.eq.Hazırlandı,and(kargo_durumu.eq.Kargolandı,or(isDelivered.is.null,isDelivered.eq.false),or(shipmentStatusCode.is.null,shipmentStatusCode.eq.1),or(shipmentStatus.is.null,shipmentStatus.eq.,shipmentStatus.eq.Gönderi_Hazırlandı,shipmentStatus.eq.Gönderi Hazırlandı,shipmentStatus.eq.DHL sipariş kaydı oluşturuldu; barkod bekleniyor))"
           : st
           ? "kargo_durumu.is.null,kargo_durumu.neq.Silindi"
-          : "and(or(kargo_durumu.is.null,and(kargo_durumu.neq.Silindi,kargo_durumu.neq.İptal)),or(shipmentStatusCode.neq.7,and(shipmentStatusCode.is.null,or(shipmentStatus.is.null,and(shipmentStatus.neq.Geri_Geliyor,shipmentStatus.neq.Geri Geliyor)))))";
+          : "kargo_durumu.is.null,and(kargo_durumu.neq.Silindi,kargo_durumu.neq.İptal)";
         let q = db.from(TABLE).select("siparis_no,ad_soyad,toplam_tutar,kargo_durumu,tarih,siparis_alan,siparis_tel,kargo_adet,urun_bilgisi,sehir,shipmentStatusCode,isDelivered")
           .or(statusBaseFilter);
         if(s) q=q.gte("tarih", s);
